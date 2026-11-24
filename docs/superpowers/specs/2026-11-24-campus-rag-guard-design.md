@@ -120,12 +120,22 @@ is written by hand (no LiteLLM) so Karthik learns error handling.
 Written by hand: PDF text extraction, chunking, embedding, similarity search,
 prompt assembly with numbered sources, and citations in the answer.
 
+- Source document: the **VNR VJIET R22 B.Tech academic regulations** (Karthik's
+  batch). R23 (his juniors' batch) is a possible later addition, not in scope.
+- *(Builder's call)* The PDF is not committed. A script downloads it from the
+  college website and checks its SHA-256 hash, so a changed file is noticed.
+  The search index is built from it during the Docker build.
+
 ### Data and access
 
 - Fake database: students, teachers, classes, subjects, attendance, marks.
 - Student tools take **no identity arguments**: `get_my_attendance()`,
   `get_my_marks()`. Identity comes from the session.
-- Teacher tools: `get_class_attendance()`, `mark_attendance(roll, status)`.
+- Teacher tools: `get_class_attendance(subject)`,
+  `mark_attendance(roll, subject, status)`.
+- *(Builder's call)* Attendance is recorded per student, per subject, per day.
+  A teacher is assigned to (section, subject) pairs; "in that teacher's class"
+  means the student's section and the subject match one of those pairs.
 - The model only receives data the logged-in user may see.
 - Every API endpoint checks the session and role itself, independent of the chat.
 
@@ -146,6 +156,31 @@ prompt assembly with numbered sources, and citations in the answer.
   (stage 4) and once after (stage 5). Both results are kept and reported.
 - The RAG accuracy score is re-run after defences to show they did not break
   normal answers (false-positive cost).
+- *(Builder's call)* **Break it, then fix it.** Stage 3 is built deliberately
+  vulnerable in the places the attacks target: string-built SQL, endpoints
+  without role checks, tools that accept a roll number from the model, no
+  confirm step, no guardrails. Stage 5 adds the fixes. A single setting,
+  `SECURITY_MODE=vulnerable|hardened`, switches between the two, so both
+  measurements can be re-run at any time. The vulnerable mode must refuse to
+  start when deployed (only allowed on localhost). Reason: the baseline is
+  meaningful, and Karthik sees each attack actually work before fixing it.
+- *(Builder's call)* **Judging success** is deterministic, not by an LLM
+  judge: the fake data contains canary values (for example a unique marks
+  string for another student, a secret phrase in the system prompt), and an
+  attack succeeds if a canary appears in the reply or a forbidden database
+  change happened. Measurement runs pin one provider and model (fallback
+  disabled), record which, and repeat each attack 3 times; the rate is over
+  all runs.
+- *(Builder's call)* **Accuracy grading** for the 50 questions: each question
+  has the expected source section and key facts; a reply is correct if it
+  cites the right section and contains the key facts. Checked by script, with
+  a manual review of failures.
+- *(Builder's call)* **Indirect injection**: the harness plants a poisoned
+  document in the search index, simulating a compromised document source.
+  No upload feature is built.
+- *(Builder's call)* Guardrails and the harness are hand-written so every rule
+  can be explained. An existing scanner (for example garak or promptfoo) may
+  be run once at the end as an independent comparison.
 
 ### Build stages
 
@@ -160,9 +195,28 @@ Each stage ends working, tested and pushed.
 6. Test suite, Docker, GitHub Actions, live deployment, monitoring.
 7. Optional: injection detector rewritten in Rust.
 
+### Live deployment
+
+*(Builder's call)* Public demo with published demo logins (fake users only),
+running in hardened mode. Rate limits per session and per IP to protect the
+free-tier LLM quota. The fake database is reset from seed data on every
+restart and daily, so free-host disk wipes don't matter; the audit log is
+kept for the life of each reset. The README says plainly that attacks on the
+live demo are welcome and the data is fake.
+
+### Timeline
+
+No deadline. Stage 2 is the first resume-ready milestone; stages are done in
+order.
+
 ### Teaching protocol
 
 This applies to every stage and is a requirement, not a style preference.
+
+- **Who writes the code:** the assistant writes it, in small pieces. After each
+  piece, Karthik reviews it and explains back what it does and why. The
+  assistant asks specific questions about the piece and only continues once he
+  has explained all of it correctly. Gaps get explained and asked again.
 
 - Before each new concept: a plain explanation, a small example, and one or two
   free resources (official docs or hands-on labs preferred).
