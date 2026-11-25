@@ -2,7 +2,8 @@
 
 ## Current position
 
-- Design written; waiting for Karthik's approval.
+- Design written and updated with canary normalisation; waiting for
+  Karthik's approval.
 - Next: implementation plan, then stage 1 (fix Python PATH, virtual
   environment, `.env`, FastAPI basics, RAG chatbot with fallback).
 
@@ -24,6 +25,7 @@
 | Model gets only allowed data | The model must only receive the logged-in user's data; code decides access, not the prompt | Authorization in code, prompt injection |
 | SQL injection | Heard of it; shown string-built query vs parameterized query | SQL injection, parameterized query |
 | Tool calling | He described it himself: model asks our code to run a function, our code decides | Tool calling, excessive agency |
+| Measuring attacks | An AI judge can itself be prompt-injected, and its randomness means a before/after change could be chance, not the defences. He raised that canaries could be disguised; taught: normalise replies, check the database for writes, review by hand | Canary token, reproducibility, confounding variable |
 | Checks before a write | He gave: who is logged in, are they allowed. Taught: validation, least privilege, human confirmation, audit log | The six write checks |
 
 ## Not yet confirmed by a check question

@@ -13,7 +13,7 @@ design and `docs/PROGRESS.md` for what he has learned and where we are.
 
 ## Rules
 
-- The assistant writes the code, in small pieces (one function or one file
+- The assistant writes the code, in small pieces (one file
   section at a time).
 - Before a new concept: explain it in plain words, show a small example, and
   give one or two free resources (official docs or hands-on labs).
