@@ -1,0 +1,13 @@
+# Python virtual environment (each machine makes its own)
+.venv/
+
+# Secrets: API keys live here, never in git
+.env
+
+# Python and test caches
+__pycache__/
+.pytest_cache/
+
+# The regulations PDF and the search index built from it
+data/R22.pdf
+data/index/
