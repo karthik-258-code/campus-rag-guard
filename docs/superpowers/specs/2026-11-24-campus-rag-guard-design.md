@@ -1,7 +1,7 @@
 # Campus RAG Guard: design
 
 Date: 2026-11-24
-Status: draft, awaiting approval
+Status: approved by Karthik, 2026-11-24
 
 ## Intent
 

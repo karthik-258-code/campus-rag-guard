@@ -2,10 +2,9 @@
 
 ## Current position
 
-- Design written and updated with canary normalisation; waiting for
-  Karthik's approval.
-- Next: implementation plan, then stage 1 (fix Python PATH, virtual
-  environment, `.env`, FastAPI basics, RAG chatbot with fallback).
+- Design approved 2026-11-24.
+- Stage 1 plan written: `docs/superpowers/plans/2026-11-24-stage-1-rag-chatbot.md`.
+  Waiting for Karthik's review of the plan, then Task 1 (Python PATH, venv).
 
 ## Machine
 
