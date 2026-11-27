@@ -26,6 +26,7 @@
 | Tool calling | He described it himself: model asks our code to run a function, our code decides | Tool calling, excessive agency |
 | Measuring attacks | An AI judge can itself be prompt-injected, and its randomness means a before/after change could be chance, not the defences. He raised that canaries could be disguised; taught: normalise replies, check the database for writes, review by hand | Canary token, reproducibility, confounding variable |
 | Python setup (Task 1) | venv = per-project Python + libraries, not pushed (big, machine-specific); `.env` secret vs `.env.example` template; `==` gives the same version everywhere but no automatic security fixes; a test must fail when the code is missing (`assert True` proves nothing) | Virtual environment, dependency pinning, reproducible builds, supply-chain attack, TDD red→green, negative testing |
+| Settings (Task 2) | Missing key → provider skipped at startup; no providers → crash with fix instructions, else a misleading "busy" later; repr hides keys from logs; strip() fixes copy-paste spaces | Fail fast, sensitive data in logs |
 | Checks before a write | He gave: who is logged in, are they allowed. Taught: validation, least privilege, human confirmation, audit log | The six write checks |
 
 ## Not yet confirmed by a check question
