@@ -24,6 +24,8 @@ design and `docs/PROGRESS.md` for what he has learned and where we are.
   "just tell me".** If he is stuck, break the question into smaller steps or
   use an analogy. Do not just hand over the answer and move on.
 - When he answers: say what was right, what was missing, and why.
+- Never re-ask a question he has already answered. When an earlier idea comes
+  back, remind him of it in a sentence or two instead (check `docs/PROGRESS.md`).
 - Once he understands an idea, give the real term (e.g. least privilege) so he
   can use it in interviews.
 - Use plain language. He knows C++; Python, FastAPI, web and security are new.
