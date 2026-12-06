@@ -212,6 +212,16 @@ live demo are welcome and the data is fake.
 No deadline. Stage 2 is the first resume-ready milestone; stages are done in
 order.
 
+### Planned extension: several regulations (after stage 3)
+
+Karthik's request. Support R22, R23, R25 and later regulation sets at once.
+Each chunk carries a `regulation` label; search filters to the logged-in
+student's regulation (metadata filtering), taken from the session, never from
+the message. Each regulation gets its own evaluation questions. Reason it
+waits for stage 3: before login exists, the regulation would have to come from
+a throwaway dropdown. Risk it prevents: answers that mix rules from two
+regulations.
+
 ### Teaching protocol
 
 This applies to every stage and is a requirement, not a style preference.
