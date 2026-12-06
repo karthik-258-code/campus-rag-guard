@@ -13,7 +13,7 @@ def words(start: int, end: int) -> str:
 
 def test_short_page_is_one_chunk():
     chunks = chunk_pages([(1, "only a few words here")])
-    assert chunks == [Chunk(id=0, page=1, section="", text="only a few words here")]
+    assert chunks == [Chunk(id=0, page=1, sections=(), text="only a few words here")]
 
 
 def test_overlap_repeats_last_words():
@@ -40,7 +40,7 @@ def test_chunks_never_cross_pages_and_keep_page_number():
 )
 def test_real_headings_are_found(line, section):
     page = f"{line}\nSome rule text follows here."
-    assert chunk_pages([(5, page)])[0].section == section
+    assert chunk_pages([(5, page)])[0].sections == (section,)
 
 
 @pytest.mark.parametrize(
@@ -55,7 +55,7 @@ def test_real_headings_are_found(line, section):
     ],
 )
 def test_non_headings_are_ignored(line):
-    assert chunk_pages([(5, f"{line}\nMore text.")])[0].section == ""
+    assert chunk_pages([(5, f"{line}\nMore text.")])[0].sections == ()
 
 
 def test_section_carries_across_pages():
@@ -63,12 +63,32 @@ def test_section_carries_across_pages():
         (16, "13.0 ATTENDANCE REQUIREMENTS AND DETENTION POLICY:\nStudents must attend."),
         (17, "This page continues the same rule."),
     ]
-    assert chunk_pages(pages)[1].section == "13.0 ATTENDANCE REQUIREMENTS AND DETENTION POLICY"
+    assert chunk_pages(pages)[1].sections == ("13.0 ATTENDANCE REQUIREMENTS AND DETENTION POLICY",)
+
+def test_chunk_lists_every_heading_inside_it():
+    # Shaped like real page 30: a short section, then the next one starts.
+    page = "19.0 REVALUATION:\n" + words(0, 40) + "\n20.0 PERFORMANCE AND GRADING SYSTEM:\n" + words(40, 300)
+    chunks = chunk_pages([(30, page)], size_words=200, overlap_words=40)
+    assert chunks[0].sections == ("19.0 REVALUATION", "20.0 PERFORMANCE AND GRADING SYSTEM")
+    assert chunks[1].sections == ("20.0 PERFORMANCE AND GRADING SYSTEM",)
+
+
+def test_three_headings_in_one_chunk_are_all_kept():
+    page = "1.0 ONE:\nshort\n2.0 TWO:\nshort\n3.0 THREE:\nshort"
+    assert chunk_pages([(1, page)])[0].sections == ("1.0 ONE", "2.0 TWO", "3.0 THREE")
+
+
+def test_heading_after_chunk_end_is_not_listed():
+    page = words(0, 250) + "\n9.0 LATER:\nmore"
+    chunks = chunk_pages([(1, page)], size_words=200, overlap_words=40)
+    assert chunks[0].sections == ()
+    assert chunks[1].sections == ("9.0 LATER",)
+
 
 def test_page_number_line_is_dropped_so_top_heading_counts():
     # Exactly how real R22 page 30 starts: blank lines, its page number, a heading.
     chunks = chunk_pages([(30, " \n \n \n30 \n19.0 REVALUATION: \nStudents may apply.")])
-    assert chunks[0].section == "19.0 REVALUATION"
+    assert chunks[0].sections == ("19.0 REVALUATION",)
     assert not chunks[0].text.startswith("30")
 
 

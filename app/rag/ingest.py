@@ -37,7 +37,7 @@ def _heading_label(line: str) -> str | None:
 class Chunk:
     id: int
     page: int
-    section: str
+    sections: tuple[str, ...]  # every section this chunk's text belongs to, in order
     text: str
 
 
@@ -55,7 +55,8 @@ def chunk_pages(
     """Split each page into chunks of `size_words` words that overlap by `overlap_words`.
 
     A chunk never crosses a page, so every chunk has exactly one page to cite.
-    Its section is the heading in effect where the chunk starts.
+    Its sections are the heading in effect where the chunk starts, plus every
+    heading that appears inside the chunk, so no heading is ever skipped.
     """
     if size_words <= 0 or overlap_words < 0 or overlap_words >= size_words:
         raise ValueError("Need size_words > 0 and 0 <= overlap_words < size_words")
@@ -79,11 +80,19 @@ def chunk_pages(
 
         start = 0
         while start < len(page_words):
+            end = start + size_words
             for index, label in headings:
                 if index <= start:
                     section = label
-            chunk_text = " ".join(page_words[start:start + size_words])
-            chunks.append(Chunk(id=len(chunks), page=page_number, section=section, text=chunk_text))
+            # The section in effect at the first word, then any that begin inside.
+            sections = [section] if section else []
+            for index, label in headings:
+                if start < index < end and label not in sections:
+                    sections.append(label)
+            chunk_text = " ".join(page_words[start:end])
+            chunks.append(
+                Chunk(id=len(chunks), page=page_number, sections=tuple(sections), text=chunk_text)
+            )
             if start + size_words >= len(page_words):
                 break
             start += step
