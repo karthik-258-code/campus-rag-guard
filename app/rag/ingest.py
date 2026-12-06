@@ -7,10 +7,30 @@ from pathlib import Path
 
 from pypdf import PdfReader
 
-# A heading line looks like "8.2 Attendance Requirements" or "9. Grading System":
-# a number (with optional dotted parts), an optional dot, then a title starting
-# with a capital letter. A full stop inside the title means it's a sentence.
-HEADING = re.compile(r"^\s*(\d+(?:\.\d+)*)\.?\s+([A-Z][A-Za-z0-9 ,&/()\-]{2,80})\s*$")
+# Headings in the R22 PDF look like
+#   "13.0 ATTENDANCE REQUIREMENTS AND DETENTION POLICY:"
+#   "24.1 Award of B.Tech. Degree:"
+# a dotted number ("13.0", "16.11"), spaces, then a title starting with a capital.
+# Plain numbers like "14 Mechanical Engineering" are table rows or list items.
+HEADING = re.compile(r"^\s*(\d+\.\d+)\s+([A-Z].{2,85}?)\s*$")
+
+
+def _heading_label(line: str) -> str | None:
+    """Return "13.0 ATTENDANCE ..." if `line` is a section heading, else None.
+
+    The title must end with ":" or be all capitals (a heading that wraps onto a
+    second line has no ":"). A wrapped sentence such as
+    "13.1 A student shall be eligible to write the" is neither, so it's skipped.
+    """
+    match = HEADING.match(line)
+    if not match:
+        return None
+    number, title = match.group(1), match.group(2)
+    if title.endswith(":"):
+        title = title[:-1]
+    elif title != title.upper():
+        return None
+    return f"{number} {' '.join(title.split())}"
 
 
 @dataclass(frozen=True)
@@ -47,9 +67,9 @@ def chunk_pages(
         page_words: list[str] = []
         headings: list[tuple[int, str]] = []  # (index of the heading's first word, label)
         for line in text.splitlines():
-            match = HEADING.match(line)
-            if match:
-                headings.append((len(page_words), f"{match.group(1)} {match.group(2).strip()}"))
+            label = _heading_label(line)
+            if label:
+                headings.append((len(page_words), label))
             page_words.extend(line.split())
 
         start = 0

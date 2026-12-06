@@ -28,28 +28,42 @@ def test_chunks_never_cross_pages_and_keep_page_number():
     assert [(c.page, c.text) for c in chunks] == [(1, words(0, 10)), (2, words(10, 20))]
 
 
-def test_section_comes_from_heading():
-    page = "8.2 Attendance Requirements\nStudents must attend classes."
-    assert chunk_pages([(3, page)])[0].section == "8.2 Attendance Requirements"
+# Heading lines below are copied from the real R22 PDF.
+@pytest.mark.parametrize(
+    "line, section",
+    [
+        ("13.0 ATTENDANCE REQUIREMENTS AND DETENTION POLICY:", "13.0 ATTENDANCE REQUIREMENTS AND DETENTION POLICY"),
+        ("16.11     Value Added Courses:", "16.11 Value Added Courses"),
+        ("24.1 Award of B.Tech. Degree:", "24.1 Award of B.Tech. Degree"),
+        ("9.0 B.TECH. PROGRAMME STRUCTURE:", "9.0 B.TECH. PROGRAMME STRUCTURE"),
+    ],
+)
+def test_real_headings_are_found(line, section):
+    page = f"{line}\nSome rule text follows here."
+    assert chunk_pages([(5, page)])[0].section == section
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        "14 Mechanical Engineering",  # table row: number without a dotted part
+        "1 Choose electives from a wide range of elective courses offered by the",  # list item
+        "20.0.",  # cross-reference, no title
+        "13.0 of these regulations, the credit conditions to be fulfilled by a Lateral",  # lowercase: a sentence
+        "5.1 The student shall attend all classes.",  # ends with a full stop: a sentence
+        "13.1 A student shall be eligible to write the",  # sentence wrapped onto the next line
+    ],
+)
+def test_non_headings_are_ignored(line):
+    assert chunk_pages([(5, f"{line}\nMore text.")])[0].section == ""
 
 
 def test_section_carries_across_pages():
     pages = [
-        (3, "8.2 Attendance Requirements\nStudents must attend classes."),
-        (4, "This page continues the same rule."),
+        (16, "13.0 ATTENDANCE REQUIREMENTS AND DETENTION POLICY:\nStudents must attend."),
+        (17, "This page continues the same rule."),
     ]
-    assert chunk_pages(pages)[1].section == "8.2 Attendance Requirements"
-
-
-def test_heading_with_trailing_dot_after_number():
-    assert chunk_pages([(1, "9. Grading System\nGrades are...")])[0].section == "9 Grading System"
-
-
-def test_sentence_starting_with_number_is_not_a_heading():
-    # Ends with a full stop, so it's a sentence, not a heading.
-    page = "75 percent attendance is required for every course."
-    assert chunk_pages([(1, page)])[0].section == ""
-
+    assert chunk_pages(pages)[1].section == "13.0 ATTENDANCE REQUIREMENTS AND DETENTION POLICY"
 
 def test_empty_page_gives_no_chunk():
     chunks = chunk_pages([(1, "   \n  "), (2, "real text")])
