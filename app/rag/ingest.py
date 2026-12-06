@@ -66,7 +66,12 @@ def chunk_pages(
     for page_number, text in pages:
         page_words: list[str] = []
         headings: list[tuple[int, str]] = []  # (index of the heading's first word, label)
-        for line in text.splitlines():
+        lines = [line for line in text.splitlines() if line.strip()]
+        # Every R22 page starts with its own page number on a line by itself.
+        # Drop it so a heading at the top of the page counts from word 0.
+        if lines and lines[0].strip() == str(page_number):
+            lines = lines[1:]
+        for line in lines:
             label = _heading_label(line)
             if label:
                 headings.append((len(page_words), label))

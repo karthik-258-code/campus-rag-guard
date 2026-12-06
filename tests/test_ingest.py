@@ -65,6 +65,18 @@ def test_section_carries_across_pages():
     ]
     assert chunk_pages(pages)[1].section == "13.0 ATTENDANCE REQUIREMENTS AND DETENTION POLICY"
 
+def test_page_number_line_is_dropped_so_top_heading_counts():
+    # Exactly how real R22 page 30 starts: blank lines, its page number, a heading.
+    chunks = chunk_pages([(30, " \n \n \n30 \n19.0 REVALUATION: \nStudents may apply.")])
+    assert chunks[0].section == "19.0 REVALUATION"
+    assert not chunks[0].text.startswith("30")
+
+
+def test_other_numbers_on_first_line_are_kept():
+    chunks = chunk_pages([(30, "75 percent attendance\nmore")])
+    assert chunks[0].text.startswith("75 percent")
+
+
 def test_empty_page_gives_no_chunk():
     chunks = chunk_pages([(1, "   \n  "), (2, "real text")])
     assert [c.page for c in chunks] == [2]
