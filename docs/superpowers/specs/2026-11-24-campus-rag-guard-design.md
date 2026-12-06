@@ -212,6 +212,16 @@ live demo are welcome and the data is fake.
 No deadline. Stage 2 is the first resume-ready milestone; stages are done in
 order.
 
+### Stage 2 option: section ranges for exact citations (Karthik's idea)
+
+Chunks list every section they contain (2–4 for some). If stage 2 shows
+citations are imprecise, store each section's word range inside the chunk
+(`heading, start, end`; `end = None` when the section continues into the next
+chunk) and present each range to the model as a sub-source (`[1a]`, `[1b]`),
+so it can cite the exact part. Search still uses whole chunks. Cost: more
+citation markers for the model to get right. Adopt only if the stage 2
+numbers show it helps.
+
 ### Planned extension: several regulations (after stage 3)
 
 Karthik's request. Support R22, R23, R25 and later regulation sets at once.
