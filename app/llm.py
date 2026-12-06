@@ -90,8 +90,10 @@ def chat(
             logger.warning("%s: no reply within %s seconds", provider.name, timeout)
             failures.append((provider.name, "timeout"))
             continue
-        except httpx.TransportError:
-            logger.warning("%s: could not connect", provider.name)
+        except httpx.TransportError as exc:
+            # The error type (ConnectError, ProxyError...) says what broke. The
+            # message is left out because it can contain the full request URL.
+            logger.warning("%s: could not connect (%s)", provider.name, type(exc).__name__)
             failures.append((provider.name, "connection error"))
             continue
 

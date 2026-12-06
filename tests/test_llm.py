@@ -82,6 +82,14 @@ def test_falls_back_on_connect_error(routes):
     assert run().provider == "p2"
 
 
+def test_connection_error_log_names_the_error_type(routes, caplog):
+    routes["p1"].mock(side_effect=httpx.ConnectError("unreachable"))
+    routes["p2"].mock(return_value=answer("from p2"))
+    with caplog.at_level(logging.WARNING, logger="campus.llm"):
+        run()
+    assert any("ConnectError" in r.getMessage() for r in caplog.records)
+
+
 def test_falls_back_on_401_and_logs_error(routes, caplog):
     routes["p1"].mock(return_value=httpx.Response(401))
     routes["p2"].mock(return_value=answer("from p2"))
