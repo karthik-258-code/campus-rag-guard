@@ -17,9 +17,10 @@ design and `docs/PROGRESS.md` for what he has learned and where we are.
   section at a time).
 - Before a new concept: explain it in plain words, show a small example, and
   give one or two free resources (official docs or hands-on labs).
-- After each piece of code: ask Karthik to review it and explain what it does
-  and why. Ask specific questions about that piece. Continue only when he has
-  explained all of it correctly in his own words.
+- After each task: ask Karthik to review it, then ask **at most one or two
+  questions**, about the design (why it is built this way, what would break
+  otherwise), not line-by-line trivia. Continue only when he has answered them
+  correctly in his own words. (His request, 2026-11-25: too many questions.)
 - **Do not move on if he hasn't understood, even if he says "continue" or
   "just tell me".** If he is stuck, break the question into smaller steps or
   use an analogy. Do not just hand over the answer and move on.
