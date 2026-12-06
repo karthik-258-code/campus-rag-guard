@@ -222,6 +222,13 @@ so it can cite the exact part. Search still uses whole chunks. Cost: more
 citation markers for the model to get right. Adopt only if the stage 2
 numbers show it helps.
 
+### Known issues to check in stage 2
+
+- The malpractice punishment table (pages 42–44) has no numbered heading, so
+  its chunks are labelled "33.1 Award of B.Tech. Degree". Page numbers are right.
+- "How many classes can I skip?" ranks registration chunks above the clearest
+  attendance chunk.
+
 ### Planned extension: several regulations (after stage 3)
 
 Karthik's request. Support R22, R23, R25 and later regulation sets at once.
