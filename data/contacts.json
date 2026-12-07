@@ -1,0 +1,38 @@
+[
+  {
+    "id": "hod",
+    "role": "Head of Department (HOD)",
+    "handles": "attendance, condonation of attendance shortage, course registration, academic problems",
+    "email": "hod.cse@vnrvjiet.example"
+  },
+  {
+    "id": "dean_academics",
+    "role": "Dean of Academics",
+    "handles": "academic rules, detention and promotion appeals, re-admission",
+    "email": "dean.academics@vnrvjiet.example"
+  },
+  {
+    "id": "coe",
+    "role": "Controller of Examinations (CoE)",
+    "handles": "exams, revaluation, results, grade cards, malpractice cases",
+    "email": "coe@vnrvjiet.example"
+  },
+  {
+    "id": "icc",
+    "role": "Internal Complaints Committee (ICC)",
+    "handles": "harassment, and complaints about the behaviour of staff or students",
+    "email": "icc@vnrvjiet.example"
+  },
+  {
+    "id": "grievance",
+    "role": "Student Grievance Cell",
+    "handles": "any other student grievance",
+    "email": "grievance@vnrvjiet.example"
+  },
+  {
+    "id": "student_welfare",
+    "role": "Student Welfare Office",
+    "handles": "health problems and personal difficulties affecting studies",
+    "email": "student.welfare@vnrvjiet.example"
+  }
+]
