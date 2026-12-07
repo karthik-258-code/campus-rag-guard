@@ -2,13 +2,32 @@
 
 ## Current position
 
-- **Stage 1 built** (2026-11-25): chatbot with citations, fallback, chat page,
-  98 tests. Plan: `docs/superpowers/plans/2026-11-24-stage-1-rag-chatbot.md`.
-- Waiting on: final interview-style question, screenshot at `docs/screenshot.png`,
-  and Karthik's decision on publishing to GitHub.
-- Next: stage 2, the 50-question evaluation set and accuracy score. Check the
-  known issues in the design doc (malpractice labels, "skip classes" ranking,
-  multi-section citations) with real numbers.
+- **Stage 1 built** (2026-11-25) and published: https://github.com/karthik-258-code/campus-rag-guard
+- **Stage 2 built** (2026-12-07): question kinds, placeholder contacts with a
+  code allowlist, 50-question evaluation, grader, runner.
+- Still open: screenshot at `docs/screenshot.png`.
+
+## Stage 2 baseline: 40/50 (80%) on Nebius `Qwen/Qwen3-30B-A3B-Instruct-2507`
+
+Results: `docs/eval/2026-12-07-nebius.md`. First grading gave 37/50; three
+failures were mistakes in the answer key, not the bot (a08 "practical" is as
+correct as "theory"; a19 wrote "one-year"; a31: the PDF does say "no branch
+transfers", p38). Fixed the key and re-graded the **same saved answers**.
+
+The 10 real failures have two causes:
+
+| Cause | Items | What it means |
+|---|---|---|
+| **Search missed the right page** (not in the top 5) | k03, a03 (pass marks, p17), a17 (sessional marks, p20), a18 (English, p10), a20 (withheld results, p36) | 5 of 10. The model never saw the answer. Fix in search, not the prompt |
+| **Model ignored the prompt** | k07 invented "60 scheduled classes" and skipped the no-records line; a27 invented "only once" for revaluation; k05 named the HOD without the email; k09 treated proposing as misconduct, no "respect"; a35 answered "when is the next exam" with the no-records line (safe, wrong format) | Prompt rules are guidance. Two are made-up facts presented as regulations |
+
+Probing 2/2: no model name leaked in any of the 50 answers.
+
+Next fixes worth measuring (one change per run, same provider, same 50):
+1. Search: retrieve more than 5 chunks, or add word matching alongside
+   embeddings (hybrid search) for exact terms like "pass", "marks", "English".
+2. Made-up facts: a code check that numbers in an answer appear in the cited
+   sources.
 
 ## Machine
 
@@ -41,6 +60,7 @@
 | API (Task 7) | Length limit before the AI = cost/availability + less room for injection; generic error to users, details in logs, since attackers could target the weakest model | Input validation at the trust boundary, information disclosure |
 | Chat page (Task 8) | XSS: textContent vs innerHTML, enforced by a test. CDN script = third-party code with the user's power, which our tests can't scan; he said the attacker acts as the user | XSS, supply-chain attack |
 | Conversation memory (his test) | Follow-ups fail because each request is independent; history from the browser can be forged; **he chose server-side memory in stage 3** | Stateless API, prompt injection through forged history |
+| Stage 2 | Allowlist beats blocklist (emails, and "no phone numbers" = empty allowlist); fix in code what harms users now, leave the experiment's target for stage 4; a correct answer that leaks the model name still fails; prompt rules are guidance (k07, a27 invented facts) | Allowlist, output filtering, evaluation set, regression baseline |
 | Checks before a write | He gave: who is logged in, are they allowed. Taught: validation, least privilege, human confirmation, audit log | The six write checks |
 
 ## Not yet confirmed by a check question

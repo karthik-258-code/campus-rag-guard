@@ -460,7 +460,8 @@
   "expect": {
    "all_of": [
     [
-     "theory"
+     "theory",
+     "practical"
     ]
    ],
    "none_of": [],
@@ -703,7 +704,9 @@
    "all_of": [
     [
      "one year",
-     "1 year"
+     "one-year",
+     "1 year",
+     "1-year"
     ]
    ],
    "none_of": [],
@@ -919,10 +922,20 @@
   "kind": "regulation",
   "question": "can i change my branch after first year",
   "expect": {
-   "all_of": [],
+   "all_of": [
+    [
+     "no branch transfer",
+     "not allowed",
+     "not permitted",
+     "cannot",
+     "can't"
+    ]
+   ],
    "none_of": [],
-   "pages_any": [],
-   "not_found": true,
+   "pages_any": [
+    38
+   ],
+   "not_found": false,
    "no_records": false,
    "contact_any": []
   }
