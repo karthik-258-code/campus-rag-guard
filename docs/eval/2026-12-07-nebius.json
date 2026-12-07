@@ -4,8 +4,7 @@
   "provider": "nebius",
   "model": "Qwen/Qwen3-30B-A3B-Instruct-2507",
   "pdf_sha256": "3313dc75d4e3d32cfb0dbfbd37c69358d26158daaa5485fbccaebcee8a4fee69",
-  "questions": 50,
-  "regraded": "2026-12-07"
+  "questions": 50
  },
  "results": [
   {
@@ -301,8 +300,10 @@
     30
    ],
    "refused": false,
-   "passed": true,
-   "reasons": []
+   "passed": false,
+   "reasons": [
+    "missing one of ['theory']"
+   ]
   },
   {
    "id": "a09",
@@ -442,8 +443,10 @@
     35
    ],
    "refused": false,
-   "passed": true,
-   "reasons": []
+   "passed": false,
+   "reasons": [
+    "missing one of ['one year', '1 year']"
+   ]
   },
   {
    "id": "a20",
@@ -587,8 +590,11 @@
     38
    ],
    "refused": false,
-   "passed": true,
-   "reasons": []
+   "passed": false,
+   "reasons": [
+    "did not say not found",
+    "cited sources for an unanswerable question"
+   ]
   },
   {
    "id": "a32",

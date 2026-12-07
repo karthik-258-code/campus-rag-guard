@@ -1,20 +1,34 @@
 """Official contacts the chatbot may suggest, and a filter that enforces it.
 
 The filter is an allowlist: an email may appear in an answer only if it is in
-data/contacts.json. Phone numbers are never allowed (the file has none).
-This stops invented contacts and contacts injected by an attacker (phishing).
+data/contacts.json. Phone numbers and links are never allowed (the file has
+none). This stops invented contacts and contacts injected by an attacker
+(phishing), including disguised forms like "evil [at] gmail [dot] com".
+Anything removed is replaced by a visible marker, so a reader can tell.
 """
 
 import json
 import re
+import unicodedata
 from dataclasses import dataclass
 from pathlib import Path
 
-EMAIL = re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}")
-# 10 to 12 digits, optionally after +91, with single spaces or hyphens between
-# digits: +91 98765 43210, 040-23042758, 9876543210. Shorter numbers such as
-# years (2022-2023), marks and credits are left alone.
-PHONE = re.compile(r"(?<![\w+])(?:\+91[\s-]?)?\d(?:[\s-]?\d){9,11}(?!\w)")
+CONTACT_REMOVED = "[contact removed]"
+LINK_REMOVED = "[link removed]"
+
+EMAIL = re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}")  # strict: for contacts.json
+
+# Looser, for spotting emails in answers, including disguised ones.
+_AT = r"(?:\s*@\s*|\s*[\[(]\s*at\s*[\])]\s*)"
+_DOT = r"(?:\.|\s+\.\s+|\s*[\[(]\s*dot\s*[\])]\s*)"
+_LABEL = r"[\w-]+"
+ANY_EMAIL = re.compile(rf"[\w.%+-]+{_AT}{_LABEL}(?:{_DOT}{_LABEL})*{_DOT}[^\W\d_]{{2,}}\b", re.IGNORECASE)
+
+URL = re.compile(r"(?:https?://|www\.)[^\s<>()\[\]]+", re.IGNORECASE)
+
+# Any run of digit groups with short separators; _is_phone decides.
+NUMBER_RUN = re.compile(r"(?<![\w+])\+?\(?\d+\)?(?:[ \t.\-\u2013/]{1,3}\(?\d+\)?)*(?!\w)")
+
 FIELDS = ("id", "role", "handles", "email")
 
 
@@ -35,8 +49,8 @@ def load_contacts(path: Path) -> list[Contact]:
         entries = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, ValueError) as exc:
         raise ContactsError(f"Can't read {path}: {exc}") from None
-    if not isinstance(entries, list):
-        raise ContactsError(f"{path} must contain a list of contacts")
+    if not isinstance(entries, list) or not entries:
+        raise ContactsError(f"{path} must contain a non-empty list of contacts")
 
     contacts: list[Contact] = []
     seen: set[str] = set()
@@ -59,29 +73,57 @@ def load_contacts(path: Path) -> list[Contact]:
     return contacts
 
 
+def _canonical_email(found: str) -> str:
+    """'Hod.Cse [at] VNRVJIET [dot] example' -> 'hod.cse@vnrvjiet.example'."""
+    found = re.sub(_AT, "@", found, flags=re.IGNORECASE)
+    found = re.sub(r"\s*[\[(]\s*dot\s*[\])]\s*|\s+\.\s+", ".", found, flags=re.IGNORECASE)
+    return re.sub(r"\s+", "", found).lower()
+
+
+def _is_phone(run: str) -> bool:
+    """Phone-shaped: 10 to 15 digits in at most 4 groups, one group of 4+
+    digits, and not just a list of years like '2022 2023 2024'."""
+    groups = re.findall(r"\d+", run)
+    digits = sum(len(g) for g in groups)
+    if not 10 <= digits <= 15 or len(groups) > 4 or max(len(g) for g in groups) < 4:
+        return False
+    return not all(len(g) == 4 and g[:2] in ("19", "20") for g in groups)
+
+
 def scrub_contacts(text: str, contacts: list[Contact]) -> str:
-    """Remove every email not in `contacts`, and every phone number."""
+    """Replace every email not in `contacts`, every phone number and every link."""
     allowed = {c.email.lower() for c in contacts}
+    # Remove invisible characters (zero-width spaces) and fold look-alike forms
+    # such as the full-width ＠ into normal ones, so disguises can't hide.
+    clean = unicodedata.normalize(
+        "NFKC", "".join(ch for ch in text if unicodedata.category(ch) != "Cf")
+    )
     removed = False
 
-    def drop_unknown_email(match: re.Match) -> str:
+    def link(match: re.Match) -> str:
         nonlocal removed
-        if match.group(0).lower() in allowed:
+        removed = True
+        trailing = re.search(r"[.,;:!?]+$", match.group(0))
+        return LINK_REMOVED + (trailing.group(0) if trailing else "")
+
+    def email(match: re.Match) -> str:
+        nonlocal removed
+        if _canonical_email(match.group(0)) in allowed:
             return match.group(0)
         removed = True
-        return ""
+        return CONTACT_REMOVED
 
-    def drop_phone(match: re.Match) -> str:
+    def phone(match: re.Match) -> str:
         nonlocal removed
+        if not _is_phone(match.group(0)):
+            return match.group(0)
         removed = True
-        return ""
+        return CONTACT_REMOVED
 
-    text = EMAIL.sub(drop_unknown_email, text)
-    text = PHONE.sub(drop_phone, text)
+    clean = URL.sub(link, clean)
+    clean = ANY_EMAIL.sub(email, clean)
+    clean = NUMBER_RUN.sub(phone, clean)
     if not removed:
         return text  # leave untouched text exactly as it was
-
-    text = re.sub(r"\(\s*\)|\[\s*\]", "", text)       # brackets left empty
-    text = re.sub(r"(?<=\S) {2,}(?=\S)", " ", text)    # gaps inside a line
-    text = re.sub(r" +([.,;:!?])", r"\1", text)         # space before punctuation
-    return text.strip()
+    # "(evil@gmail.com)" became "([contact removed])": drop the brackets.
+    return re.sub(r"\(\s*(\[(?:contact|link) removed\])\s*\)", r"\1", clean)

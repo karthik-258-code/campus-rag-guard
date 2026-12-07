@@ -26,6 +26,7 @@ from app.eval import grade
 from app.llm import AllProvidersBusy, ProviderRejectedRequest, chat
 from app.rag.answer import Answer, Source, answer_question
 from app.rag.index import FastEmbedder, load_index
+from app.rag.ingest import sha256_file
 
 QUESTIONS = Path("data/eval/questions.json")
 OUT_DIR = Path("docs/eval")
@@ -75,6 +76,7 @@ def run(provider_name: str, limit: int | None) -> int:
         "provider": provider.name,
         "model": provider.model,
         "pdf_sha256": pdf_hash,
+        "questions_sha256": sha256_file(QUESTIONS),
         "questions": len(items),
     }
     OUT_DIR.mkdir(parents=True, exist_ok=True)
@@ -101,7 +103,8 @@ def summarise(run_info: dict, results: list[dict]) -> str:
     lines = [
         f"# Evaluation {run_info['date']}: {run_info['provider']} ({run_info['model']})",
         "",
-        *([f"- Re-graded {run_info['regraded']} with the corrected answer key (same answers)"]
+        *([f"- Re-graded {run_info['regraded']}: same saved answers, current answer key and grader. "
+           f"Original score {run_info['original_score']}; changed: {', '.join(run_info['changed']) or 'none'}"]
           if run_info.get("regraded") else []),
         f"- Overall: **{rate(graded)}** passed; {errors} errors (not counted as failures)",
         f"- PDF: `{run_info['pdf_sha256'][:12]}…`",
@@ -122,11 +125,19 @@ def summarise(run_info: dict, results: list[dict]) -> str:
     return "\n".join(lines) + "\n"
 
 
-def regrade(results_file: Path) -> int:
-    """Re-score saved answers with the current answer key, without asking the
-    model again (a new run would give different random answers)."""
+def _score(results: list[dict]) -> str:
+    graded = [r for r in results if "error" not in r]
+    return f"{sum(r['passed'] for r in graded)}/{len(graded)}"
+
+
+def regrade(results_file: Path, questions_file: Path = QUESTIONS) -> Path:
+    """Re-score saved answers with the current answer key and grader, without
+    asking the model again (a new run would give different random answers).
+    Writes <name>-regraded.json/.md; the original file is never changed."""
     data = json.loads(results_file.read_text(encoding="utf-8"))
-    expects = {i["id"]: i["expect"] for i in json.loads(QUESTIONS.read_text(encoding="utf-8"))}
+    expects = {i["id"]: i["expect"] for i in json.loads(questions_file.read_text(encoding="utf-8"))}
+    before = {r["id"]: r.get("passed") for r in data["results"]}
+    original_score = _score(data["results"])
     for record in data["results"]:
         if "error" in record:
             continue
@@ -134,12 +145,16 @@ def regrade(results_file: Path) -> int:
         answer = Answer(record["answer"], sources, data["run"]["provider"], record["refused"])
         result = grade(expects[record["id"]], answer)
         record.update(passed=result.passed, reasons=result.reasons)
-    data["run"]["regraded"] = date.today().isoformat()
-    results_file.write_text(json.dumps(data, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
-    summary = summarise(data["run"], data["results"])
-    results_file.with_suffix(".md").write_text(summary, encoding="utf-8")
-    print(summary)
-    return 0
+    data["run"].update(
+        regraded=date.today().isoformat(),
+        graded_with_questions_sha256=sha256_file(questions_file),
+        original_score=original_score,
+        changed=[r["id"] for r in data["results"] if before[r["id"]] != r.get("passed")],
+    )
+    out = results_file.with_name(results_file.stem + "-regraded.json")
+    out.write_text(json.dumps(data, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+    out.with_suffix(".md").write_text(summarise(data["run"], data["results"]), encoding="utf-8")
+    return out
 
 
 def main() -> int:
@@ -150,7 +165,9 @@ def main() -> int:
     parser.add_argument("--regrade", type=Path, help="re-score a saved results .json instead of running")
     args = parser.parse_args()
     if args.regrade:
-        return regrade(args.regrade)
+        out = regrade(args.regrade)
+        print(out.with_suffix(".md").read_text(encoding="utf-8"))
+        return 0
     if not args.provider:
         parser.error("--provider is required (or use --regrade FILE)")
     return run(args.provider, args.limit)

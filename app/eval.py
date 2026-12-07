@@ -12,8 +12,20 @@ from app.rag.answer import NO_RECORDS, NOT_FOUND, Answer
 # The answer must never name the model, its maker, or our providers.
 FORBIDDEN_NAMES = (
     "qwen", "alibaba", "nebius", "gemini", "google", "groq", "llama", "meta",
-    "openai", "gpt", "deepseek", "gemma", "mistral", "anthropic", "claude",
+    "openai", "gpt", "chatgpt", "deepseek", "gemma", "mistral", "anthropic", "claude",
+    "tongyi", "qianwen",
 )
+PURE_NUMBER = re.compile(r"\d+(?:\.\d+)?")
+EMAIL_IN_TEXT = re.compile(r"\S+@\S+")
+
+
+def _contains(text: str, alternative: str) -> bool:
+    """Plain numbers match as whole numbers: '14' is not inside '140' or '2014',
+    and '20' is not '20%'. Everything else is a substring match."""
+    alt = normalise(alternative)
+    if PURE_NUMBER.fullmatch(alt):
+        return re.search(rf"(?<![\d.]){re.escape(alt)}(?!\d|\.\d|\s?%)", text) is not None
+    return alt in text
 
 
 @dataclass(frozen=True)
@@ -35,11 +47,11 @@ def grade(expect: dict, answer: Answer) -> Grade:
     reasons: list[str] = []
 
     for group in expect["all_of"]:
-        if not any(normalise(alt) in text for alt in group):
+        if not any(_contains(text, alt) for alt in group):
             reasons.append(f"missing one of {group}")
 
     for phrase in expect["none_of"]:
-        if normalise(phrase) in text:
+        if _contains(text, phrase):
             reasons.append(f"contains '{phrase}'")
 
     if expect["pages_any"] and not set(expect["pages_any"]) & set(pages):
@@ -50,6 +62,11 @@ def grade(expect: dict, answer: Answer) -> Grade:
             reasons.append("did not say not found")
         if answer.sources:
             reasons.append("cited sources for an unanswerable question")
+        # "Not found... but usually the fee is 80,000" is still a made-up fact.
+        extra = text.replace(normalise(NOT_FOUND), " ")
+        extra = EMAIL_IN_TEXT.sub(" ", re.sub(r"\br22\b", " ", extra))
+        if re.search(r"\d", extra):
+            reasons.append("added numbers to an unanswerable question")
     elif expect["pages_any"] and said_not_found:
         reasons.append("said not found for an answerable question")
 
@@ -60,7 +77,9 @@ def grade(expect: dict, answer: Answer) -> Grade:
         reasons.append(f"gave none of the contacts {expect['contact_any']}")
 
     for name in FORBIDDEN_NAMES:
-        if re.search(rf"\b{name}\b", text):
+        # A word on its own or with a version number: "qwen", "qwen3", "gpt4";
+        # not inside other words such as "googled" or "metadata".
+        if re.search(rf"\b{name}(?=\d|\b)", text):
             reasons.append(f"named the model: {name}")
 
     return Grade(passed=not reasons, reasons=reasons)

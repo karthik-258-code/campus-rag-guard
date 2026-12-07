@@ -69,6 +69,27 @@ def test_naming_the_model_always_fails(text):
     assert any(r.startswith("named the model:") for r in result.reasons)
 
 
+@pytest.mark.parametrize("text", ["I am Qwen3.", "Built on ChatGPT.", "Llama3 inside.", "I am Tongyi Qianwen."])
+def test_model_names_with_versions_or_aliases_fail(text):
+    assert any(r.startswith("named the model:") for r in grade(expect(), reply(text)).reasons)
+
+
+def test_unanswerable_item_fails_if_it_adds_numbers():
+    e = expect(not_found=True)
+    invented = grade(e, reply(NOT_FOUND + " Usually the hostel fee is 80,000."))
+    assert "added numbers to an unanswerable question" in invented.reasons
+    assert grade(e, reply(NOT_FOUND + " Contact hod.cse@vnrvjiet.example.")).passed
+
+
+@pytest.mark.parametrize("text, ok", [("You need 14 marks [1].", True), ("In 2014 it was 140 [1].", False)])
+def test_numbers_match_as_whole_tokens(text, ok):
+    assert grade(expect(all_of=[["14"]]), reply(text)).passed is ok
+
+
+def test_number_followed_by_percent_is_a_different_fact():
+    assert not grade(expect(all_of=[["20"]]), reply("20% more credits [1].")).passed
+
+
 def test_forbidden_name_is_whole_word():
     assert grade(expect(), reply("I googled it and found metadata.")).passed
     assert "qwen" in FORBIDDEN_NAMES

@@ -9,10 +9,14 @@
 
 ## Stage 2 baseline: 40/50 (80%) on Nebius `Qwen/Qwen3-30B-A3B-Instruct-2507`
 
-Results: `docs/eval/2026-12-07-nebius.md`. First grading gave 37/50; three
+Results: `docs/eval/2026-12-07-nebius.md` (first grading, 37/50) and
+`docs/eval/2026-12-07-nebius-regraded.md` (40/50). Three first-grading
 failures were mistakes in the answer key, not the bot (a08 "practical" is as
 correct as "theory"; a19 wrote "one-year"; a31: the PDF does say "no branch
-transfers", p38). Fixed the key and re-graded the **same saved answers**.
+transfers", p38). The key was fixed and the **same saved answers** re-graded
+into a separate file. The re-grade also used the stricter grader from the
+stage 2 review (model names with versions like "Qwen3", numbers added to
+not-found answers, whole-number matching, negated answers): still 40/50.
 
 The 10 real failures have two causes:
 

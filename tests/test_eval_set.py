@@ -77,6 +77,15 @@ def test_expectation_fields_and_types(items):
         assert all(1 <= p <= 44 for p in e["pages_any"]), i["id"]
 
 
+def test_obvious_opposite_answers_are_rejected(items):
+    by_id = {i["id"]: i["expect"] for i in items}
+    for item_id in ("k04", "a05"):
+        assert "not be detained" in by_id[item_id]["none_of"]
+    # "is permitted", not "permitted": the right answer says "is NOT permitted for practical".
+    assert "is permitted for practical" in by_id["a08"]["none_of"]
+    assert not {"cannot", "can't"} & {alt for g in by_id["a31"]["all_of"] for alt in g}
+
+
 def test_contacts_exist_in_contacts_file(items):
     emails = {c.email for c in load_contacts(ROOT / "data" / "contacts.json")}
     for i in items:

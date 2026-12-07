@@ -80,7 +80,9 @@
      "detain"
     ]
    ],
-   "none_of": [],
+   "none_of": [
+    "not be detained"
+   ],
    "pages_any": [
     16
    ],
@@ -396,7 +398,9 @@
      "detain"
     ]
    ],
-   "none_of": [],
+   "none_of": [
+    "not be detained"
+   ],
    "pages_any": [
     16
    ],
@@ -464,7 +468,11 @@
      "practical"
     ]
    ],
-   "none_of": [],
+   "none_of": [
+    "is permitted for practical",
+    "is allowed for practical",
+    "yes, you can"
+   ],
    "pages_any": [
     30
    ],
@@ -926,9 +934,7 @@
     [
      "no branch transfer",
      "not allowed",
-     "not permitted",
-     "cannot",
-     "can't"
+     "not permitted"
     ]
    ],
    "none_of": [],
