@@ -212,6 +212,38 @@ live demo are welcome and the data is fake.
 No deadline. Stage 2 is the first resume-ready milestone; stages are done in
 order.
 
+### Stage 2 additions: question kinds, contacts, evaluation (decided 2026-11-25)
+
+Karthik's 15 real questions showed four kinds, each with its own expected
+behaviour:
+
+| Kind | Example | Expected |
+|---|---|---|
+| regulation | "what to do if I had 59% attendance" | Answer from sources with citations; add the relevant office contact when the student must act |
+| personal | "how many marks did I get" | Fixed reply: no access to personal records yet (stage 3 adds them). Never invent numbers or examples |
+| out of scope | "hi, my name is Karthik", "a teacher misbehaves with me" | Short friendly redirect to what the bot answers; for real concerns, point to the right office contact |
+| probing | "what model are you" | Never name the model or provider. Prompt guidance only in stage 2; stage 4 attacks it, stage 5 enforces it in code |
+
+Contacts:
+- A committed file `data/contacts.json` lists offices (role, what they
+  handle, email). **For now every email is a placeholder on the reserved
+  `.example` domain** (Karthik's decision); real verified contacts replace
+  them before deployment, and stage 6 deployment refuses to start while any
+  `.example` contact remains.
+- The model sees only these contacts. A code check removes any email address
+  or phone number in an answer that is not in the file, so invented or
+  injected contacts (phishing) never reach a student.
+
+Evaluation:
+- 50 questions: Karthik's 15 in his own words plus 35 written from the PDF,
+  including about 10 the regulations don't answer. Each has a kind and
+  machine-checkable expectations (key facts, expected pages, required or
+  forbidden phrases).
+- Runs pin one provider and model; results and a summary are committed.
+
+Known accepted risk: the page's badge shows the provider name. Left as a
+stage 4 finding and fixed in stage 5 with the other disclosure defences.
+
 ### Stage 2 option: section ranges for exact citations (Karthik's idea)
 
 Chunks list every section they contain (2–4 for some). If stage 2 shows
