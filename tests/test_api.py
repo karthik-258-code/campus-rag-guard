@@ -4,7 +4,7 @@ from fastapi.testclient import TestClient
 from app.llm import AllProvidersBusy, LLMResult, ProviderRejectedRequest
 from app.main import BUSY_MESSAGE, create_app
 from app.rag.index import build_index
-from tests.fakes import CHUNKS, FakeEmbedder
+from tests.fakes import CHUNKS, CONTACTS, FakeEmbedder
 
 
 class FakeLLM:
@@ -24,7 +24,7 @@ class FakeLLM:
 
 def client_with(llm):
     index = build_index(CHUNKS, FakeEmbedder(), "a" * 64)
-    return TestClient(create_app(index, FakeEmbedder(), llm))
+    return TestClient(create_app(index, FakeEmbedder(), llm, CONTACTS))
 
 
 def test_chat_returns_answer_and_sources():
@@ -76,6 +76,12 @@ def test_rejected_maps_to_400():
     response = client_with(llm).post("/api/chat", json={"question": "attendance"})
     assert response.status_code == 400
     assert "nebius" not in response.text
+
+
+def test_chat_reply_never_contains_unknown_email():
+    llm = FakeLLM(result=LLMResult("Send your documents to help.vnr@gmail.com today [1].", "nebius", False))
+    body = client_with(llm).post("/api/chat", json={"question": "attendance"}).json()
+    assert "@gmail.com" not in body["answer"]
 
 
 def test_health_reports_chunk_count():

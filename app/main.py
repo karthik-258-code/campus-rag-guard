@@ -17,12 +17,14 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, StringConstraints
 
 from app.config import load_settings
+from app.contacts import Contact, ContactsError, load_contacts
 from app.llm import AllProvidersBusy, LLMResult, ProviderRejectedRequest, chat
 from app.rag.answer import answer_question
 from app.rag.index import Embedder, FastEmbedder, Index, StaleIndex, load_index
 
 STATIC_DIR = Path(__file__).resolve().parent.parent / "static"
 HASH_FILE = Path("data/R22.sha256")
+CONTACTS_FILE = Path("data/contacts.json")
 MAX_QUESTION_CHARS = 1000
 
 BUSY_MESSAGE = "All AI providers are busy right now. Please try again in a minute."
@@ -63,6 +65,7 @@ def create_app(
     index: Index,
     embedder: Embedder,
     llm: Callable[[list[dict]], LLMResult],
+    contacts: list[Contact],
 ) -> FastAPI:
     """Build the app from its parts. Tests pass in fakes; build_app passes real ones."""
     app = FastAPI(title="Campus RAG Guard")
@@ -70,7 +73,7 @@ def create_app(
     @app.post("/api/chat", response_model=ChatResponse)
     def chat_endpoint(request: ChatRequest):
         try:
-            answer = answer_question(request.question, index, embedder, llm)
+            answer = answer_question(request.question, index, embedder, llm, contacts)
         except AllProvidersBusy as exc:
             # Details go to our log only. The user learns nothing about our setup.
             logger.warning("all providers failed: %s", exc.failures)
@@ -109,6 +112,10 @@ def build_app() -> FastAPI:
             f"Search index missing or out of date ({exc}). "
             "Run: .venv\\Scripts\\python -m scripts.build_index"
         ) from None
+    try:
+        contacts = load_contacts(CONTACTS_FILE)
+    except ContactsError as exc:
+        raise SystemExit(f"Contacts file problem: {exc}") from None
     client = httpx.Client()
     llm = partial(chat, providers=settings.providers, client=client, timeout=settings.timeout_seconds)
-    return create_app(index, FastEmbedder(), llm)
+    return create_app(index, FastEmbedder(), llm, contacts)

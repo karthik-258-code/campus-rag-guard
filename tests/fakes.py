@@ -1,9 +1,11 @@
 """Test helpers shared by several test files."""
 
 import zlib
+from pathlib import Path
 
 import numpy as np
 
+from app.contacts import load_contacts
 from app.rag.ingest import Chunk
 
 DIM = 64
@@ -30,6 +32,8 @@ class FakeEmbedder:
     def embed_query(self, text: str) -> np.ndarray:
         return self._vector(text)
 
+
+CONTACTS = load_contacts(Path(__file__).resolve().parent.parent / "data" / "contacts.json")
 
 CHUNKS = [
     Chunk(0, 16, ("13.0 ATTENDANCE REQUIREMENTS AND DETENTION POLICY",),
