@@ -1,5 +1,53 @@
 <!doctype html>
 <html lang="en">
-<head><meta charset="utf-8"><title>Campus RAG Guard</title></head>
-<body><p>Chat page coming in Task 8. Try the API at <a href="/docs">/docs</a>.</p></body>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Campus RAG Guard · R22 Regulations</title>
+  <!-- Tailwind turns class names like "rounded-xl p-4" into styles. -->
+  <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+</head>
+<body class="bg-slate-100 text-slate-800 h-screen flex flex-col">
+
+  <header class="bg-white border-b border-slate-200">
+    <div class="max-w-3xl mx-auto px-4 py-4 flex items-center gap-3">
+      <div class="h-10 w-10 rounded-xl bg-indigo-600 text-white grid place-items-center font-bold">R22</div>
+      <div>
+        <h1 class="text-lg font-semibold">Campus RAG Guard</h1>
+        <p class="text-sm text-slate-500">Ask about the VNR VJIET R22 B.Tech academic regulations</p>
+      </div>
+      <span id="status" class="ml-auto text-xs px-2 py-1 rounded-full bg-slate-100 text-slate-500">checking…</span>
+    </div>
+  </header>
+
+  <main id="messages" class="flex-1 overflow-y-auto">
+    <div id="message-list" class="max-w-3xl mx-auto px-4 py-6 space-y-4">
+      <div id="welcome" class="text-center text-slate-500 py-10">
+        <p class="text-base font-medium text-slate-700">Ask a question about the R22 regulations</p>
+        <p class="text-sm mt-1">Answers come only from the official document, with page and section.</p>
+        <div class="mt-5 flex flex-wrap justify-center gap-2">
+          <button type="button" class="example text-sm bg-white border border-slate-200 rounded-full px-3 py-1.5 hover:border-indigo-400 hover:text-indigo-700">What is the minimum attendance?</button>
+          <button type="button" class="example text-sm bg-white border border-slate-200 rounded-full px-3 py-1.5 hover:border-indigo-400 hover:text-indigo-700">How is SGPA calculated?</button>
+          <button type="button" class="example text-sm bg-white border border-slate-200 rounded-full px-3 py-1.5 hover:border-indigo-400 hover:text-indigo-700">Can I apply for revaluation of a lab exam?</button>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <footer class="bg-white border-t border-slate-200">
+    <form id="chat-form" class="max-w-3xl mx-auto px-4 py-3 flex gap-2 items-end">
+      <div class="flex-1">
+        <textarea id="question" rows="1" maxlength="1000" placeholder="Type your question…  (Enter to send, Shift+Enter for a new line)"
+          class="w-full resize-none rounded-xl border border-slate-300 px-4 py-3 focus:outline-none focus:ring-2 focus:ring-indigo-500 max-h-40"></textarea>
+        <div id="counter" class="text-xs text-slate-400 text-right mt-1">0 / 1000</div>
+      </div>
+      <button id="send" type="submit"
+        class="mb-6 rounded-xl bg-indigo-600 text-white px-5 py-3 font-medium hover:bg-indigo-700 disabled:bg-slate-300 disabled:cursor-not-allowed">
+        Send
+      </button>
+    </form>
+  </footer>
+
+  <script src="/static/app.js"></script>
+</body>
 </html>
