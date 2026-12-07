@@ -1,0 +1,115 @@
+# Campus RAG Guard
+
+A chatbot that answers questions about the **VNR VJIET R22 B.Tech academic
+regulations**, citing the page and section for every fact. It is the first
+stage of a security project: later stages add student and teacher logins on
+fake EduPrime-style data, attack the chatbot (prompt injection, data leaks,
+SQL injection, broken access control), then add defences and measure how many
+attacks they stop.
+
+![Chat page](docs/screenshot.png)
+
+## What it does today
+
+- Answers from the official R22 PDF only, with `[n]` citations and the source
+  page, section and excerpt.
+- Says *"I couldn't find this in the R22 regulations."* when the document
+  doesn't answer the question, instead of guessing.
+- Uses three AI providers in order, **Nebius → Gemini → Groq**, and moves to
+  the next one when a provider is down or rate-limited.
+- Runs the search model locally, so search works without any API key.
+
+## How it works
+
+```
+question ──► local embedding model ──► 5 closest chunks of the R22 PDF
+                                              │
+                    prompt: numbered sources + question
+                                              │
+                        Nebius ─► Gemini ─► Groq   (fallback rules below)
+                                              │
+              answer with [n] citations ──► page shows answer + sources
+```
+
+1. **Ingest** (`app/rag/ingest.py`): the PDF is split into 109 chunks of about
+   200 words, overlapping by 40, never crossing a page. Each chunk records its
+   page and every section heading it belongs to.
+2. **Index** (`app/rag/index.py`): each chunk becomes a 384-number embedding
+   (`BAAI/bge-small-en-v1.5`, run locally). A question is embedded the same way,
+   and cosine similarity picks the 5 closest chunks. This matches by meaning:
+   "caught cheating" finds the malpractice rules, which never use that word.
+3. **Answer** (`app/rag/answer.py`): the chunks go into the prompt as numbered
+   sources. Invalid citations are removed, and only sources the answer cites are
+   shown.
+4. **Fallback** (`app/llm.py`), by HTTP outcome:
+
+| Outcome | What happens |
+|---|---|
+| 200 with an answer | Returned |
+| 200 with a refusal | Returned. **Never retried elsewhere**, so an attacker can't shop for the weakest model |
+| 429, 5xx, timeout, no connection | Next provider |
+| 401 / 403 | Next provider, and an error is logged: fix the key |
+| 400 | Stop: the same request would fail everywhere |
+| All failed | The user sees "busy"; details stay in the server log |
+
+## Security choices already in place
+
+- API keys only in `.env` (git-ignored), never in logs, errors or `repr`.
+- The PDF's SHA-256 fingerprint is committed; the index won't build from a
+  different file.
+- Questions are validated before any AI call (1 to 1000 characters).
+- Error messages don't reveal which providers or models are used.
+- The page inserts all model output as plain text (`textContent`). A test fails
+  if `innerHTML`, `outerHTML`, `insertAdjacentHTML`, `document.write` or `eval(`
+  appear in the script, so model output can't run as code (XSS).
+
+## Setup (Windows)
+
+Needs Python 3.12.
+
+```powershell
+python -m venv .venv
+.venv\Scripts\python -m pip install -r requirements.txt
+copy .env.example .env        # then put your keys and models in .env
+```
+
+Download the official R22 B.Tech academic regulations PDF to `data\R22.pdf`.
+Its fingerprint must match `data\R22.sha256`.
+
+```powershell
+.venv\Scripts\python -m scripts.check_providers   # checks each key and lists models
+.venv\Scripts\python -m scripts.build_index       # builds data\index (about 1 minute)
+.venv\Scripts\python -m uvicorn app.main:build_app --factory --reload
+```
+
+Open http://127.0.0.1:8000 for the chat page, or http://127.0.0.1:8000/docs
+to try the API.
+
+## Tests
+
+```powershell
+.venv\Scripts\python -m pytest -q
+```
+
+The tests use fake providers and a fake embedder, so they need no keys and no
+internet.
+
+## Known limitations
+
+- **No conversation memory yet.** Each question is answered on its own, so a
+  follow-up like "can I ask anyone for permission?" loses its context. Planned
+  for stage 3, stored on the server.
+- The malpractice table (pages 42 to 44) has no numbered heading, so its
+  chunks carry the wrong section label. Page numbers are right.
+- Tailwind CSS is loaded from a CDN, which is third-party code running on the
+  page. To be replaced by a self-hosted build in stage 5.
+
+## Roadmap
+
+1. ✅ RAG chatbot with citations and provider fallback
+2. Evaluation: 50 questions with expected answers, accuracy score
+3. Fake EduPrime database, student and teacher logins, tools, conversation memory
+4. Attack harness: success rates with no defences
+5. Defences, then success rates again
+6. Docker, GitHub Actions, live deployment, monitoring
+7. Optional: prompt-injection detector in Rust

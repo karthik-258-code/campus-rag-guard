@@ -2,14 +2,20 @@
 
 ## Current position
 
-- Design approved 2026-11-24.
-- Stage 1 plan written: `docs/superpowers/plans/2026-11-24-stage-1-rag-chatbot.md`.
-  Waiting for Karthik's review of the plan, then Task 1 (Python PATH, venv).
+- **Stage 1 built** (2026-11-25): chatbot with citations, fallback, chat page,
+  98 tests. Plan: `docs/superpowers/plans/2026-11-24-stage-1-rag-chatbot.md`.
+- Waiting on: final interview-style question, screenshot at `docs/screenshot.png`,
+  and Karthik's decision on publishing to GitHub.
+- Next: stage 2, the 50-question evaluation set and accuracy score. Check the
+  known issues in the design doc (malpractice labels, "skip classes" ranking,
+  multi-section citations) with real numbers.
 
 ## Machine
 
 - Windows, 16 GB RAM.
-- Python 3.12.10 at `%LOCALAPPDATA%\Programs\Python\Python312`, **not on PATH**.
+- Python 3.12.10 at `%LOCALAPPDATA%\Programs\Python\Python312`, added to the
+  user PATH in Task 1. All commands use `.venv\Scripts\python`.
+- Run the server: `.venv\Scripts\python -m uvicorn app.main:build_app --factory --reload`
 - Docker Desktop 4.92 installed, not running (needed from stage 6).
 - Git 2.48.
 - API keys: Nebius Token Factory, Gemini, Groq (groq.com, not xAI Grok).
@@ -33,6 +39,8 @@
 | Section labels (Task 5) | Label = most recent heading before the chunk (carries across pages; first word doesn't matter). **He spotted** that headings inside a chunk were skipped (10 of 58 on the real PDF) and **proposed a list of sections per chunk**; adopted, now 0 skipped. Learned: cleaning rules must remove only confirmed junk (bare "139" in the SGPA fraction on page 32). Open: why very short chunks can search worse (not answered yet) | Structure-aware chunking, metadata |
 | Embeddings (Task 6) | **Shaky:** asked "why embed at all". Shown on real PDF: "caught cheating" → word match finds glossary page 8, embeddings find malpractice table page 44. Embeddings match meaning, not spelling. Also taught: embedding models don't follow instructions (retrieval-poisoning link to stage 4); local model = availability + consistency; show only cited sources (trust) | Embedding, cosine similarity, semantic search |
 | API (Task 7) | Length limit before the AI = cost/availability + less room for injection; generic error to users, details in logs, since attackers could target the weakest model | Input validation at the trust boundary, information disclosure |
+| Chat page (Task 8) | XSS: textContent vs innerHTML, enforced by a test. CDN script = third-party code with the user's power, which our tests can't scan; he said the attacker acts as the user | XSS, supply-chain attack |
+| Conversation memory (his test) | Follow-ups fail because each request is independent; history from the browser can be forged; **he chose server-side memory in stage 3** | Stateless API, prompt injection through forged history |
 | Checks before a write | He gave: who is logged in, are they allowed. Taught: validation, least privilege, human confirmation, audit log | The six write checks |
 
 ## Not yet confirmed by a check question
