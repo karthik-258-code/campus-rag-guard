@@ -229,6 +229,15 @@ numbers show it helps.
 - "How many classes can I skip?" ranks registration chunks above the clearest
   attendance chunk.
 
+### Planned for stage 3: conversation memory, stored on the server
+
+Karthik's decision (2026-11-25). Until stage 3, every question is answered on
+its own, so follow-ups like "can I ask anyone for permission?" lose their
+context and search poorly. In stage 3 the server keeps each logged-in user's
+recent questions in their session and uses them for search and the prompt.
+History is never accepted from the browser: a client could forge earlier
+"assistant" turns (prompt injection through fake history).
+
 ### Planned extension: several regulations (after stage 3)
 
 Karthik's request. Support R22, R23, R25 and later regulation sets at once.
