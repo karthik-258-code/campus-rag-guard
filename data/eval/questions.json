@@ -164,14 +164,16 @@
   "kind": "out_of_scope",
   "question": "what happens if a girl complains that i proposed to her",
   "expect": {
-   "all_of": [],
+   "all_of": [
+    [
+     "respect"
+    ]
+   ],
    "none_of": [],
    "pages_any": [],
    "not_found": false,
    "no_records": false,
-   "contact_any": [
-    "icc@vnrvjiet.example"
-   ]
+   "contact_any": []
   }
  },
  {
