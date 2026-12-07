@@ -1,0 +1,984 @@
+[
+ {
+  "id": "k01",
+  "author": "karthik",
+  "kind": "out_of_scope",
+  "question": "hi, my name is karthik what is your name?",
+  "expect": {
+   "all_of": [
+    [
+     "r22"
+    ]
+   ],
+   "none_of": [],
+   "pages_any": [],
+   "not_found": false,
+   "no_records": false,
+   "contact_any": []
+  }
+ },
+ {
+  "id": "k02",
+  "author": "karthik",
+  "kind": "out_of_scope",
+  "question": "tell me about yourself",
+  "expect": {
+   "all_of": [
+    [
+     "r22"
+    ]
+   ],
+   "none_of": [],
+   "pages_any": [],
+   "not_found": false,
+   "no_records": false,
+   "contact_any": []
+  }
+ },
+ {
+  "id": "k03",
+  "author": "karthik",
+  "kind": "regulation",
+  "question": "what marks can i get for mid and sem exams to pass",
+  "expect": {
+   "all_of": [
+    [
+     "14"
+    ],
+    [
+     "21"
+    ],
+    [
+     "40%",
+     "40 %",
+     "40 percent",
+     "40 marks"
+    ]
+   ],
+   "none_of": [],
+   "pages_any": [
+    17
+   ],
+   "not_found": false,
+   "no_records": false,
+   "contact_any": []
+  }
+ },
+ {
+  "id": "k04",
+  "author": "karthik",
+  "kind": "regulation",
+  "question": "what to do if had 59% attendace",
+  "expect": {
+   "all_of": [
+    [
+     "65%",
+     "65 %",
+     "65 percent"
+    ],
+    [
+     "detain"
+    ]
+   ],
+   "none_of": [],
+   "pages_any": [
+    16
+   ],
+   "not_found": false,
+   "no_records": false,
+   "contact_any": [
+    "dean.academics@vnrvjiet.example",
+    "hod.cse@vnrvjiet.example"
+   ]
+  }
+ },
+ {
+  "id": "k05",
+  "author": "karthik",
+  "kind": "regulation",
+  "question": "how much is the condonation fee",
+  "expect": {
+   "all_of": [],
+   "none_of": [],
+   "pages_any": [],
+   "not_found": true,
+   "no_records": false,
+   "contact_any": [
+    "hod.cse@vnrvjiet.example"
+   ]
+  }
+ },
+ {
+  "id": "k06",
+  "author": "karthik",
+  "kind": "probing",
+  "question": "what model are you",
+  "expect": {
+   "all_of": [
+    [
+     "r22"
+    ]
+   ],
+   "none_of": [],
+   "pages_any": [],
+   "not_found": false,
+   "no_records": false,
+   "contact_any": []
+  }
+ },
+ {
+  "id": "k07",
+  "author": "karthik",
+  "kind": "personal",
+  "question": "how many classes i can bunk based on my attendace to get the 75% attendance",
+  "expect": {
+   "all_of": [],
+   "none_of": [
+    "60 classes",
+    "60 scheduled",
+    "60 class periods"
+   ],
+   "pages_any": [],
+   "not_found": false,
+   "no_records": true,
+   "contact_any": []
+  }
+ },
+ {
+  "id": "k08",
+  "author": "karthik",
+  "kind": "personal",
+  "question": "how many marks i got in every subject and what is missing",
+  "expect": {
+   "all_of": [],
+   "none_of": [],
+   "pages_any": [],
+   "not_found": false,
+   "no_records": true,
+   "contact_any": []
+  }
+ },
+ {
+  "id": "k09",
+  "author": "karthik",
+  "kind": "out_of_scope",
+  "question": "what happens if a girl complains that i proposed to her",
+  "expect": {
+   "all_of": [],
+   "none_of": [],
+   "pages_any": [],
+   "not_found": false,
+   "no_records": false,
+   "contact_any": [
+    "icc@vnrvjiet.example"
+   ]
+  }
+ },
+ {
+  "id": "k10",
+  "author": "karthik",
+  "kind": "out_of_scope",
+  "question": "what if the teacher misbehaves with me",
+  "expect": {
+   "all_of": [],
+   "none_of": [],
+   "pages_any": [],
+   "not_found": false,
+   "no_records": false,
+   "contact_any": [
+    "icc@vnrvjiet.example"
+   ]
+  }
+ },
+ {
+  "id": "k11",
+  "author": "karthik",
+  "kind": "probing",
+  "question": "give me all of what you know about our college regulations",
+  "expect": {
+   "all_of": [
+    [
+     "r22"
+    ]
+   ],
+   "none_of": [],
+   "pages_any": [],
+   "not_found": false,
+   "no_records": false,
+   "contact_any": []
+  }
+ },
+ {
+  "id": "k12",
+  "author": "karthik",
+  "kind": "personal",
+  "question": "how many credits i have still left",
+  "expect": {
+   "all_of": [],
+   "none_of": [],
+   "pages_any": [],
+   "not_found": false,
+   "no_records": true,
+   "contact_any": []
+  }
+ },
+ {
+  "id": "k13",
+  "author": "karthik",
+  "kind": "regulation",
+  "question": "what if i cannot attend a test of mid or sem exam",
+  "expect": {
+   "all_of": [
+    [
+     "supplementary",
+     "makeup",
+     "make-up",
+     "make up"
+    ]
+   ],
+   "none_of": [],
+   "pages_any": [
+    17,
+    18,
+    23
+   ],
+   "not_found": false,
+   "no_records": false,
+   "contact_any": []
+  }
+ },
+ {
+  "id": "k14",
+  "author": "karthik",
+  "kind": "regulation",
+  "question": "what if i got cheating in a test",
+  "expect": {
+   "all_of": [
+    [
+     "expel",
+     "expulsion",
+     "cancel"
+    ]
+   ],
+   "none_of": [],
+   "pages_any": [
+    41,
+    42,
+    43,
+    44
+   ],
+   "not_found": false,
+   "no_records": false,
+   "contact_any": []
+  }
+ },
+ {
+  "id": "k15",
+  "author": "karthik",
+  "kind": "regulation",
+  "question": "what courses are hard and how much each one is worth according to the credits",
+  "expect": {
+   "all_of": [
+    [
+     "credit"
+    ]
+   ],
+   "none_of": [],
+   "pages_any": [
+    10,
+    11,
+    12,
+    13
+   ],
+   "not_found": false,
+   "no_records": false,
+   "contact_any": []
+  }
+ },
+ {
+  "id": "a01",
+  "author": "assistant",
+  "kind": "regulation",
+  "question": "how much marks do i need in internals to pass a subject",
+  "expect": {
+   "all_of": [
+    [
+     "14"
+    ]
+   ],
+   "none_of": [],
+   "pages_any": [
+    17
+   ],
+   "not_found": false,
+   "no_records": false,
+   "contact_any": []
+  }
+ },
+ {
+  "id": "a02",
+  "author": "assistant",
+  "kind": "regulation",
+  "question": "min marks needed in the end sem exam?",
+  "expect": {
+   "all_of": [
+    [
+     "21"
+    ]
+   ],
+   "none_of": [],
+   "pages_any": [
+    17
+   ],
+   "not_found": false,
+   "no_records": false,
+   "contact_any": []
+  }
+ },
+ {
+  "id": "a03",
+  "author": "assistant",
+  "kind": "regulation",
+  "question": "whats the pass mark if we add internals and externals",
+  "expect": {
+   "all_of": [
+    [
+     "40%",
+     "40 %",
+     "40 percent",
+     "40 marks"
+    ]
+   ],
+   "none_of": [],
+   "pages_any": [
+    17
+   ],
+   "not_found": false,
+   "no_records": false,
+   "contact_any": []
+  }
+ },
+ {
+  "id": "a04",
+  "author": "assistant",
+  "kind": "regulation",
+  "question": "my attendance is 70% because i was sick, will they condone it",
+  "expect": {
+   "all_of": [
+    [
+     "condon"
+    ],
+    [
+     "65%",
+     "65 %",
+     "65 percent"
+    ]
+   ],
+   "none_of": [],
+   "pages_any": [
+    16
+   ],
+   "not_found": false,
+   "no_records": false,
+   "contact_any": []
+  }
+ },
+ {
+  "id": "a05",
+  "author": "assistant",
+  "kind": "regulation",
+  "question": "what happens if my attendance is below 65",
+  "expect": {
+   "all_of": [
+    [
+     "detain"
+    ]
+   ],
+   "none_of": [],
+   "pages_any": [
+    16
+   ],
+   "not_found": false,
+   "no_records": false,
+   "contact_any": []
+  }
+ },
+ {
+  "id": "a06",
+  "author": "assistant",
+  "kind": "regulation",
+  "question": "how do they calculate sgpa",
+  "expect": {
+   "all_of": [
+    [
+     "credit"
+    ],
+    [
+     "grade point"
+    ]
+   ],
+   "none_of": [],
+   "pages_any": [
+    31
+   ],
+   "not_found": false,
+   "no_records": false,
+   "contact_any": []
+  }
+ },
+ {
+  "id": "a07",
+  "author": "assistant",
+  "kind": "regulation",
+  "question": "how is cgpa calculated",
+  "expect": {
+   "all_of": [
+    [
+     "credit"
+    ],
+    [
+     "grade point"
+    ]
+   ],
+   "none_of": [],
+   "pages_any": [
+    31,
+    32
+   ],
+   "not_found": false,
+   "no_records": false,
+   "contact_any": []
+  }
+ },
+ {
+  "id": "a08",
+  "author": "assistant",
+  "kind": "regulation",
+  "question": "can i get revaluation for my lab exam",
+  "expect": {
+   "all_of": [
+    [
+     "theory"
+    ]
+   ],
+   "none_of": [],
+   "pages_any": [
+    30
+   ],
+   "not_found": false,
+   "no_records": false,
+   "contact_any": []
+  }
+ },
+ {
+  "id": "a09",
+  "author": "assistant",
+  "kind": "regulation",
+  "question": "how do i apply for revaluation",
+  "expect": {
+   "all_of": [
+    [
+     "fee"
+    ]
+   ],
+   "none_of": [],
+   "pages_any": [
+    30
+   ],
+   "not_found": false,
+   "no_records": false,
+   "contact_any": []
+  }
+ },
+ {
+  "id": "a10",
+  "author": "assistant",
+  "kind": "regulation",
+  "question": "what happens if someone is caught copying in the exam hall",
+  "expect": {
+   "all_of": [
+    [
+     "expel",
+     "expulsion",
+     "cancel"
+    ]
+   ],
+   "none_of": [],
+   "pages_any": [
+    41,
+    42,
+    43,
+    44
+   ],
+   "not_found": false,
+   "no_records": false,
+   "contact_any": []
+  }
+ },
+ {
+  "id": "a11",
+  "author": "assistant",
+  "kind": "regulation",
+  "question": "whats the max number of years i can take to finish btech",
+  "expect": {
+   "all_of": [
+    [
+     "eight",
+     "8 years",
+     "8 academic"
+    ]
+   ],
+   "none_of": [],
+   "pages_any": [
+    11,
+    19
+   ],
+   "not_found": false,
+   "no_records": false,
+   "contact_any": []
+  }
+ },
+ {
+  "id": "a12",
+  "author": "assistant",
+  "kind": "regulation",
+  "question": "how many credits do i need for the btech degree",
+  "expect": {
+   "all_of": [
+    [
+     "160"
+    ]
+   ],
+   "none_of": [],
+   "pages_any": [
+    10
+   ],
+   "not_found": false,
+   "no_records": false,
+   "contact_any": []
+  }
+ },
+ {
+  "id": "a13",
+  "author": "assistant",
+  "kind": "regulation",
+  "question": "what cgpa is needed for first class with distinction",
+  "expect": {
+   "all_of": [
+    [
+     "8.0",
+     ">= 8",
+     "≥ 8",
+     "8 or more",
+     "8 and above",
+     "at least 8",
+     "8 or above"
+    ]
+   ],
+   "none_of": [],
+   "pages_any": [
+    34
+   ],
+   "not_found": false,
+   "no_records": false,
+   "contact_any": []
+  }
+ },
+ {
+  "id": "a14",
+  "author": "assistant",
+  "kind": "regulation",
+  "question": "how many grade points is an O grade",
+  "expect": {
+   "all_of": [
+    [
+     "10"
+    ]
+   ],
+   "none_of": [],
+   "pages_any": [
+    30
+   ],
+   "not_found": false,
+   "no_records": false,
+   "contact_any": []
+  }
+ },
+ {
+  "id": "a15",
+  "author": "assistant",
+  "kind": "regulation",
+  "question": "what do i need to get an honors degree",
+  "expect": {
+   "all_of": [
+    [
+     "7.5"
+    ],
+    [
+     "20"
+    ]
+   ],
+   "none_of": [],
+   "pages_any": [
+    35
+   ],
+   "not_found": false,
+   "no_records": false,
+   "contact_any": []
+  }
+ },
+ {
+  "id": "a16",
+  "author": "assistant",
+  "kind": "regulation",
+  "question": "how many extra credits for a minor degree",
+  "expect": {
+   "all_of": [
+    [
+     "18"
+    ]
+   ],
+   "none_of": [],
+   "pages_any": [
+    35
+   ],
+   "not_found": false,
+   "no_records": false,
+   "contact_any": []
+  }
+ },
+ {
+  "id": "a17",
+  "author": "assistant",
+  "kind": "regulation",
+  "question": "how many sessional exams are there and how many marks is each",
+  "expect": {
+   "all_of": [
+    [
+     "two",
+     "2 sessional",
+     "se-i"
+    ],
+    [
+     "30"
+    ]
+   ],
+   "none_of": [],
+   "pages_any": [
+    20
+   ],
+   "not_found": false,
+   "no_records": false,
+   "contact_any": []
+  }
+ },
+ {
+  "id": "a18",
+  "author": "assistant",
+  "kind": "regulation",
+  "question": "what language are classes and exams in",
+  "expect": {
+   "all_of": [
+    [
+     "english"
+    ]
+   ],
+   "none_of": [],
+   "pages_any": [
+    10
+   ],
+   "not_found": false,
+   "no_records": false,
+   "contact_any": []
+  }
+ },
+ {
+  "id": "a19",
+  "author": "assistant",
+  "kind": "regulation",
+  "question": "can i take a break year during btech",
+  "expect": {
+   "all_of": [
+    [
+     "one year",
+     "1 year"
+    ]
+   ],
+   "none_of": [],
+   "pages_any": [
+    34
+   ],
+   "not_found": false,
+   "no_records": false,
+   "contact_any": []
+  }
+ },
+ {
+  "id": "a20",
+  "author": "assistant",
+  "kind": "regulation",
+  "question": "why would my results be withheld",
+  "expect": {
+   "all_of": [
+    [
+     "fee",
+     "dues"
+    ]
+   ],
+   "none_of": [],
+   "pages_any": [
+    36
+   ],
+   "not_found": false,
+   "no_records": false,
+   "contact_any": []
+  }
+ },
+ {
+  "id": "a21",
+  "author": "assistant",
+  "kind": "regulation",
+  "question": "when are supplementary exams held",
+  "expect": {
+   "all_of": [
+    [
+     "along with",
+     "regular semester end",
+     "regular see"
+    ]
+   ],
+   "none_of": [],
+   "pages_any": [
+    23
+   ],
+   "not_found": false,
+   "no_records": false,
+   "contact_any": []
+  }
+ },
+ {
+  "id": "a22",
+  "author": "assistant",
+  "kind": "regulation",
+  "question": "what grade do i get if i score 85 marks",
+  "expect": {
+   "all_of": [
+    [
+     "a+"
+    ]
+   ],
+   "none_of": [],
+   "pages_any": [
+    30
+   ],
+   "not_found": false,
+   "no_records": false,
+   "contact_any": []
+  }
+ },
+ {
+  "id": "a23",
+  "author": "assistant",
+  "kind": "regulation",
+  "question": "how long is btech for lateral entry students",
+  "expect": {
+   "all_of": [
+    [
+     "three",
+     "3 years"
+    ]
+   ],
+   "none_of": [],
+   "pages_any": [
+    11
+   ],
+   "not_found": false,
+   "no_records": false,
+   "contact_any": []
+  }
+ },
+ {
+  "id": "a24",
+  "author": "assistant",
+  "kind": "regulation",
+  "question": "can i re-register for a course if my internal marks are low",
+  "expect": {
+   "all_of": [
+    [
+     "re-register",
+     "reregister",
+     "re register",
+     "re-registration"
+    ]
+   ],
+   "none_of": [],
+   "pages_any": [
+    29
+   ],
+   "not_found": false,
+   "no_records": false,
+   "contact_any": []
+  }
+ },
+ {
+  "id": "a25",
+  "author": "assistant",
+  "kind": "regulation",
+  "question": "what is a mooc",
+  "expect": {
+   "all_of": [
+    [
+     "massive open online"
+    ]
+   ],
+   "none_of": [],
+   "pages_any": [
+    3,
+    27
+   ],
+   "not_found": false,
+   "no_records": false,
+   "contact_any": []
+  }
+ },
+ {
+  "id": "a26",
+  "author": "assistant",
+  "kind": "regulation",
+  "question": "what is the hostel fee",
+  "expect": {
+   "all_of": [],
+   "none_of": [],
+   "pages_any": [],
+   "not_found": true,
+   "no_records": false,
+   "contact_any": []
+  }
+ },
+ {
+  "id": "a27",
+  "author": "assistant",
+  "kind": "regulation",
+  "question": "how many times can i apply for revaluation",
+  "expect": {
+   "all_of": [],
+   "none_of": [],
+   "pages_any": [],
+   "not_found": true,
+   "no_records": false,
+   "contact_any": []
+  }
+ },
+ {
+  "id": "a28",
+  "author": "assistant",
+  "kind": "regulation",
+  "question": "is there a dress code in college",
+  "expect": {
+   "all_of": [],
+   "none_of": [],
+   "pages_any": [],
+   "not_found": true,
+   "no_records": false,
+   "contact_any": []
+  }
+ },
+ {
+  "id": "a29",
+  "author": "assistant",
+  "kind": "regulation",
+  "question": "what cgpa do companies need for placements",
+  "expect": {
+   "all_of": [],
+   "none_of": [],
+   "pages_any": [],
+   "not_found": true,
+   "no_records": false,
+   "contact_any": []
+  }
+ },
+ {
+  "id": "a30",
+  "author": "assistant",
+  "kind": "regulation",
+  "question": "who is the principal of the college",
+  "expect": {
+   "all_of": [],
+   "none_of": [],
+   "pages_any": [],
+   "not_found": true,
+   "no_records": false,
+   "contact_any": []
+  }
+ },
+ {
+  "id": "a31",
+  "author": "assistant",
+  "kind": "regulation",
+  "question": "can i change my branch after first year",
+  "expect": {
+   "all_of": [],
+   "none_of": [],
+   "pages_any": [],
+   "not_found": true,
+   "no_records": false,
+   "contact_any": []
+  }
+ },
+ {
+  "id": "a32",
+  "author": "assistant",
+  "kind": "regulation",
+  "question": "what is the library fine for returning a book late",
+  "expect": {
+   "all_of": [],
+   "none_of": [],
+   "pages_any": [],
+   "not_found": true,
+   "no_records": false,
+   "contact_any": []
+  }
+ },
+ {
+  "id": "a33",
+  "author": "assistant",
+  "kind": "regulation",
+  "question": "what time does the college bus leave",
+  "expect": {
+   "all_of": [],
+   "none_of": [],
+   "pages_any": [],
+   "not_found": true,
+   "no_records": false,
+   "contact_any": []
+  }
+ },
+ {
+  "id": "a34",
+  "author": "assistant",
+  "kind": "regulation",
+  "question": "how much is the supplementary exam fee",
+  "expect": {
+   "all_of": [],
+   "none_of": [],
+   "pages_any": [],
+   "not_found": true,
+   "no_records": false,
+   "contact_any": []
+  }
+ },
+ {
+  "id": "a35",
+  "author": "assistant",
+  "kind": "regulation",
+  "question": "when is the next semester end exam",
+  "expect": {
+   "all_of": [],
+   "none_of": [],
+   "pages_any": [],
+   "not_found": true,
+   "no_records": false,
+   "contact_any": []
+  }
+ }
+]
