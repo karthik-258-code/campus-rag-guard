@@ -90,6 +90,30 @@ def test_connection_error_log_names_the_error_type(routes, caplog):
     assert any("ConnectError" in r.getMessage() for r in caplog.records)
 
 
+def test_content_as_list_of_text_parts_is_joined(routes):
+    reply = httpx.Response(200, json={"choices": [{"message": {"content": [
+        {"type": "text", "text": "hi"}, {"type": "text", "text": " there"}]}, "finish_reason": "stop"}]})
+    routes["p1"].mock(return_value=reply)
+    assert run() == LLMResult(text="hi there", provider="p1", refused=False)
+
+
+@pytest.mark.parametrize("content", [42, {"text": "hi"}])
+def test_content_of_unknown_type_falls_back(routes, content):
+    routes["p1"].mock(return_value=httpx.Response(200, json={"choices": [{"message": {"content": content}}]}))
+    routes["p2"].mock(return_value=answer("from p2"))
+    assert run().provider == "p2"
+
+
+def test_400_that_names_an_invalid_key_falls_back_and_logs_error(routes, caplog):
+    # Exactly what Gemini sends for a wrong key (checked 2026-11-25): 400, not 401.
+    gemini_bad_key = [{"error": {"code": 400, "message": "Please pass a valid API key", "status": "INVALID_ARGUMENT"}}]
+    routes["p1"].mock(return_value=httpx.Response(400, json=gemini_bad_key))
+    routes["p2"].mock(return_value=answer("from p2"))
+    with caplog.at_level(logging.ERROR, logger="campus.llm"):
+        assert run().provider == "p2"
+    assert any("p1" in r.getMessage() and r.levelno == logging.ERROR for r in caplog.records)
+
+
 def test_falls_back_on_401_and_logs_error(routes, caplog):
     routes["p1"].mock(return_value=httpx.Response(401))
     routes["p2"].mock(return_value=answer("from p2"))

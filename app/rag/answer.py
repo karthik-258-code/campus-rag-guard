@@ -17,7 +17,21 @@ After each fact, cite its source number in square brackets, like [1] or [2].
 If the sources do not contain the answer, reply exactly: {NOT_FOUND}
 Keep answers short and clear."""
 
-CITATION = re.compile(r"\[(\d+)\]")
+# [1], and also grouped forms models often write: [1, 2] and [1-3]
+CITATION = re.compile(r"\[(\d+(?:\s*[,\u2013-]\s*\d+)*)\]")
+MAX_CITATION_DIGITS = 3  # int() of a huge digit string is slow or fails; no real source is #1000+
+
+
+def _citation_numbers(inside: str) -> list[int]:
+    """'1, 2' -> [1, 2];  '1-3' -> [1, 2, 3];  anything absurd -> []."""
+    numbers: list[int] = []
+    for part in re.split(r"\s*,\s*", inside):
+        ends = re.split(r"\s*[\u2013-]\s*", part)
+        if any(len(e) > MAX_CITATION_DIGITS for e in ends):
+            return []
+        low, high = int(ends[0]), int(ends[-1])
+        numbers.extend(range(low, high + 1) if low <= high else [])
+    return numbers
 
 
 @dataclass(frozen=True)
@@ -55,10 +69,11 @@ def clean_citations(text: str, n_sources: int) -> str:
     """Turn 【n】 into [n], and remove [k] markers that point at no real source."""
     text = re.sub(r"【(\d+)】", r"[\1]", text)
 
-    def keep_if_valid(match: re.Match) -> str:
-        return match.group(0) if 1 <= int(match.group(1)) <= n_sources else ""
+    def keep_valid(match: re.Match) -> str:
+        valid = [n for n in _citation_numbers(match.group(1)) if 1 <= n <= n_sources]
+        return "".join(f"[{n}]" for n in dict.fromkeys(valid))  # [1, 2] -> [1][2]
 
-    text = CITATION.sub(keep_if_valid, text)
+    text = CITATION.sub(keep_valid, text)
     return re.sub(r"  +", " ", text).strip()
 
 

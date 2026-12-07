@@ -60,6 +60,11 @@ def _read_reply(response: httpx.Response) -> tuple[str, bool]:
         choice = response.json()["choices"][0]
         content = choice["message"].get("content") or ""
         finish_reason = choice.get("finish_reason")
+        if isinstance(content, list):
+            # Some providers send content as parts: [{"type": "text", "text": "..."}]
+            content = "".join(part["text"] for part in content if part.get("type") == "text")
+        if not isinstance(content, str):
+            raise _UnreadableReply()
     except (ValueError, KeyError, IndexError, TypeError, AttributeError):
         raise _UnreadableReply() from None
 
@@ -109,11 +114,15 @@ def chat(
             logger.info("%s: answered (refused=%s)", provider.name, refused)
             return LLMResult(text=text, provider=provider.name, refused=refused)
 
-        if status == 400:
+        # Gemini answers a wrong key with 400 "Please pass a valid API key", not 401.
+        # That's a key problem on our side, so treat it like 401 and fall back.
+        bad_key_400 = status == 400 and "api key" in response.text.lower()
+
+        if status == 400 and not bad_key_400:
             logger.warning("%s: rejected the request (400), not trying others", provider.name)
             raise ProviderRejectedRequest(provider.name)
 
-        if status in (401, 403):
+        if status in (401, 403) or bad_key_400:
             logger.error(
                 "%s: key rejected (HTTP %s). Check %s_API_KEY in .env",
                 provider.name, status, provider.name.upper(),

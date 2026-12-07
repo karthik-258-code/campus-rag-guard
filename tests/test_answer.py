@@ -29,6 +29,10 @@ def test_question_comes_after_sources():
         ("See [2] and [9].", "See [2] and ."),
         ("Rule [0] applies [1].", "Rule applies [1]."),
         ("Uses 【1】 brackets.", "Uses [1] brackets."),
+        ("Both rules [1, 2].", "Both rules [1][2]."),
+        ("Mixed [2, 9].", "Mixed [2]."),
+        ("Range [1-3].", "Range [1][2][3]."),
+        ("Huge [" + "1" * 5000 + "].", "Huge ."),
         ("No citations.", "No citations."),
     ],
 )
@@ -58,6 +62,12 @@ def test_answer_returns_only_cited_sources(index):
     assert answer.sources[0].n == 1
     assert answer.sources[0].sections == ("13.0 ATTENDANCE REQUIREMENTS AND DETENTION POLICY",)
     assert len(calls) == 1
+
+
+def test_grouped_citation_counts_both_sources(index):
+    llm = make_llm(LLMResult("Attendance and revaluation [1, 2].", "nebius", False), [])
+    answer = answer_question("attendance revaluation students", index, FakeEmbedder(), llm, k=2)
+    assert [s.n for s in answer.sources] == [1, 2]
 
 
 def test_excerpt_is_at_most_300_characters(index):
