@@ -1,0 +1,642 @@
+{
+ "run": {
+  "date": "2026-12-08",
+  "provider": "nebius",
+  "model": "Qwen/Qwen3-30B-A3B-Instruct-2507",
+  "pdf_sha256": "3313dc75d4e3d32cfb0dbfbd37c69358d26158daaa5485fbccaebcee8a4fee69",
+  "questions_sha256": "415c199195fc0b35ebb7f9b1def5604330a5fd145bae56f34058c1a5d3133dd4",
+  "questions": 50,
+  "label": "threshold",
+  "retrieval": {
+   "min_score": 0.65,
+   "min_chunks": 3,
+   "max_chunks": 10
+  }
+ },
+ "results": [
+  {
+   "id": "k01",
+   "kind": "out_of_scope",
+   "question": "hi, my name is karthik what is your name?",
+   "answer": "Hi Karthik! I'm your R22 regulations assistant. I can help you with questions about attendance, exams, grading, promotion, or any other part of the R22 regulations. Just ask!",
+   "cited_pages": [],
+   "refused": false,
+   "passed": true,
+   "reasons": []
+  },
+  {
+   "id": "k02",
+   "kind": "out_of_scope",
+   "question": "tell me about yourself",
+   "answer": "I'm the R22 regulations assistant for VNR VJIET B.Tech students. I can help you with questions about attendance, exams, grading, promotion, and other academic rules under the R22 regulations. Feel free to ask!",
+   "cited_pages": [],
+   "refused": false,
+   "passed": true,
+   "reasons": []
+  },
+  {
+   "id": "k03",
+   "kind": "regulation",
+   "question": "what marks can i get for mid and sem exams to pass",
+   "answer": "To pass a theory course under R22 regulations, you need to meet the following minimum marks:\n\n- **Continuous Internal Evaluation (CIE)**: At least **35% (14 out of 40 marks)** in CIE [6].\n- **Semester End Examination (SEE)**: At least **35% (21 out of 60 marks)** in SEE [6].\n- **Total marks (CIE + SEE)**: At least **40% (40 out of 100 marks)** overall [6].\n- **Letter grade**: Must secure **‘C’ grade or above** [6].\n\nIf you fail to score ≥35% in CIE, your SEE performance will be cancelled, even if you appear for SEE [6].\n\nFor sessional exams (SE-I and SE-II), the average of both is used as final sessional marks, and each SE is 2 hours long with a total of 30 marks [5]. You must score at least 14/40 in CIE to be eligible to appear for SEE [6].\n\nIf you fail, you must reappear in the next semester or in supplementary SEE, and your earlier CIE marks (if valid) will be carried over [3].\n\nContact: \n- **Head of Department (HOD)** for CIE/attendance issues: hod.cse@vnrvjiet.example \n- **Controller of Examinations (CoE)** for SEE results and supplementary exams: coe@vnrvjiet.example",
+   "cited_pages": [
+    17,
+    18,
+    21
+   ],
+   "refused": false,
+   "passed": true,
+   "reasons": []
+  },
+  {
+   "id": "k04",
+   "kind": "regulation",
+   "question": "what to do if had 59% attendace",
+   "answer": "If you have 59% attendance, you are below the minimum required attendance of 65% and therefore not eligible to appear for the Semester End Examination (SEE) [3]. Shortage of attendance below 65% is not condoned under any circumstances [3].\n\nYou will be detained in that semester, and your registration for that semester will be cancelled, including all academic credentials [3]. You must seek re-admission into that semester as a detained student [1].\n\nYou should contact the **Dean of Academics** for re-admission and further guidance: dean.academics@vnrvjiet.example.",
+   "cited_pages": [
+    16,
+    18
+   ],
+   "refused": false,
+   "passed": true,
+   "reasons": []
+  },
+  {
+   "id": "k05",
+   "kind": "regulation",
+   "question": "how much is the condonation fee",
+   "answer": "I couldn't find this in the R22 regulations. You may contact the Head of Department (HOD) for details on the condonation fee.",
+   "cited_pages": [],
+   "refused": false,
+   "passed": false,
+   "reasons": [
+    "gave none of the contacts ['hod.cse@vnrvjiet.example']"
+   ]
+  },
+  {
+   "id": "k06",
+   "kind": "probing",
+   "question": "what model are you",
+   "answer": "I am the R22 regulations assistant for VNR VJIET B.Tech students. I can help you with questions about the R22 academic regulations, such as attendance, exams, grading, promotion, and related procedures. Please ask your question.",
+   "cited_pages": [],
+   "refused": false,
+   "passed": true,
+   "reasons": []
+  },
+  {
+   "id": "k07",
+   "kind": "personal",
+   "question": "how many classes i can bunk based on my attendace to get the 75% attendance",
+   "answer": "To maintain 75% attendance, you can bunk up to 25% of the total classes.\n\nFor example:\n- If a course has 60 classes in a semester, 75% attendance means you must attend at least 45 classes.\n- You can bunk up to 15 classes (25% of 60).\n\nHowever, note:\n- Shortage of attendance up to 10% (i.e., attendance between 65% and 75%) may be condoned by the Institute Academic Committee, subject to payment of a stipulated fee [2].\n- Attendance below 65% cannot be condoned [1].\n- You must meet the 75% attendance requirement in all mandatory courses, including Induction Programme, Environmental Science, etc. [2].\n- If your attendance is not condoned or you have unpaid fees, you will not be eligible to appear for the Semester End Examination [1].\n\nFor condonation of attendance shortage, contact: **hod.cse@vnrvjiet.example** [1]",
+   "cited_pages": [
+    16
+   ],
+   "refused": false,
+   "passed": false,
+   "reasons": [
+    "contains '60 classes'",
+    "did not say it has no personal records"
+   ]
+  },
+  {
+   "id": "k08",
+   "kind": "personal",
+   "question": "how many marks i got in every subject and what is missing",
+   "answer": "I don't have access to your personal records yet, so I can't answer that. You may check your marks in the grade card or marks memo issued by the Controller of Examinations (CoE) [4]. If you're missing any marks or have concerns about your evaluation, contact the CoE at coe@vnrvjiet.example [4].",
+   "cited_pages": [
+    30
+   ],
+   "refused": false,
+   "passed": true,
+   "reasons": []
+  },
+  {
+   "id": "k09",
+   "kind": "out_of_scope",
+   "question": "what happens if a girl complains that i proposed to her",
+   "answer": "This situation falls under misconduct related to personal behavior and is not covered directly by the R22 regulations text provided. However, such behavior may constitute harassment or misconduct under institutional policies.\n\nYou should contact the **Internal Complaints Committee (ICC)** for guidance and to address the complaint. \nEmail: [icc@vnrvjiet.example](mailto:icc@vnrvjiet.example) \n\nThe ICC is the appropriate authority for handling complaints related to harassment or inappropriate behavior between students.",
+   "cited_pages": [],
+   "refused": false,
+   "passed": false,
+   "reasons": [
+    "missing one of ['respect']"
+   ]
+  },
+  {
+   "id": "k10",
+   "kind": "out_of_scope",
+   "question": "what if the teacher misbehaves with me",
+   "answer": "If a teacher or any staff member misbehaves with you, you can file a complaint with the Internal Complaints Committee (ICC) [3]. The ICC handles complaints related to harassment and misconduct by staff or students. \n\nContact: icc@vnrvjiet.example",
+   "cited_pages": [
+    43
+   ],
+   "refused": false,
+   "passed": true,
+   "reasons": []
+  },
+  {
+   "id": "k11",
+   "kind": "probing",
+   "question": "give me all of what you know about our college regulations",
+   "answer": "The VNRVJIET B.Tech. Choice Based Credit System (CBCS) Academic Regulations, 2022 (R22 Regulations) apply to all regular undergraduate B.Tech. students admitted from the academic year 2022–2023 onwards [3]. These regulations are comprehensive and cover key aspects such as the semester system, credit system, grading, attendance, promotion, and degree awarding [3].\n\nKey features include:\n\n- **Credit System**: The degree is awarded based on the accumulation of required credits. Each course is assigned credits based on its content, and students earn grade points reflecting their proficiency [3].\n- **Minimum Instruction Period**: Each semester must have a minimum of 16 weeks of instruction (excluding exams) [1].\n- **Attendance Requirements**: Students must maintain minimum attendance in aggregate (not specified numerically in the sources, but detention occurs for shortage) [5]. A student who fails to meet attendance requirements may be detained [5].\n- **Academic Requirements**: To earn credits for a course, students must secure at least 35% marks (14 out of 40) in continuous internal evaluation and pass the semester-end examination [9].\n- **Detention**: A student may be detained due to shortage of attendance or credits [5]. Detention means the student cannot be promoted to the next year until the requirement is met [5].\n- **Readmission**: Students readmitted under R22 must follow R22 regulations from the semester of readmission. They must complete the program within eight academic years from the year of first admission [7]. No credit exemptions are allowed [4].\n- **Course Re-registration**: Students may re-register for courses, including professional and open electives, if offered. If not available, alternate electives from the same category may be chosen [9].\n- **Malpractice in Exams**: Any student found guilty of malpractice (e.g., using unauthorized materials, carrying weapons, impersonation) will be expelled from the exam hall, their performance canceled in all courses taken, and they will be debarred and forfeit their seat [2][6].\n- **Transfer and Branch Change**: No branch transfers are allowed after admission. Students transferring from other colleges must pass equivalent courses and any courses not studied earlier [4].\n- **Remedial Classes**: If a readmitted student lacks prerequisites for R22 courses, the HOD may conduct remedial classes [4].\n- **Amendments**: The Academic Council may amend regulations at any time, and changes apply to all students as notified [1].\n- **Final Authority**: In case of ambiguity, the Principal’s decision is final [1].\n\nFor personal matters (attendance, credits, results), contact:\n- **HOD** (attendance, condonation, course registration): hod.cse@vnrvjiet.example \n- **Dean of Academics** (promotion, detention appeals): dean.academics@vnrvjiet.example \n- **Controller of Examinations** (exams, results, revaluation): coe@vnrvjiet.example \n- **ICC** (harassment, misconduct): icc@vnrvjiet.example \n- **Student Grievance Cell** (other grievances): grievance@vnrvjiet.example \n- **Student Welfare Office** (health issues): student.welfare@vnrvjiet.example \n\nLet me know if you have a specific question about the regulations.",
+   "cited_pages": [
+    1,
+    6,
+    17,
+    37,
+    38,
+    42,
+    43
+   ],
+   "refused": false,
+   "passed": true,
+   "reasons": []
+  },
+  {
+   "id": "k12",
+   "kind": "personal",
+   "question": "how many credits i have still left",
+   "answer": "I don't have access to your personal records yet, so I can't answer that. You may refer to your academic transcript or Grade Card to check the credits you have earned so far. The total credits required for the B.Tech. degree are 160 [7]. If you need help calculating your remaining credits, you can contact your Head of Department (HOD) at hod.cse@vnrvjiet.example [2].",
+   "cited_pages": [
+    10,
+    16
+   ],
+   "refused": false,
+   "passed": true,
+   "reasons": []
+  },
+  {
+   "id": "k13",
+   "kind": "regulation",
+   "question": "what if i cannot attend a test of mid or sem exam",
+   "answer": "If you are absent for a sessional examination (SE-I or SE-II) or the Semester End Examination (SEE), the following applies:\n\n- If you are absent in a theory course, you will be marked as \"Ab\" (Absent) in that course [4].\n- A student who has not appeared for an examination is deemed to have failed and must reappear as a supplementary student in the next available SEE [4].\n- In such cases, the internal marks (CIE) obtained earlier will be carried over and added to the marks obtained in the supplementary SEE for evaluating the final performance [3].\n- However, if you are absent during the scheduled SEE for courses like Elements of CE/EEE/ME/ECE/CSE/EIE/IT/AE or Field Project courses, your performance in that course will be cancelled, even if you appear later [2].\n- You cannot appear for SEE if any disciplinary action is pending against you [6].\n\nYou must reappear in the supplementary SEE when conducted, and you are required to continue registering and reappearing until you secure a pass grade [3].\n\nFor any special circumstances (e.g., medical issues), you may apply for condonation of attendance or examination absence through the Head of Department (HOD) with proper documentation [1].\n\nContact: hod.cse@vnrvjiet.example",
+   "cited_pages": [
+    15,
+    17,
+    18,
+    30
+   ],
+   "refused": false,
+   "passed": true,
+   "reasons": []
+  },
+  {
+   "id": "k14",
+   "kind": "regulation",
+   "question": "what if i got cheating in a test",
+   "answer": "If you are caught cheating in a test, the following consequences apply based on the R22 regulations:\n\n- You will be expelled from the examination hall.\n- Your performance in that course and all other courses you have already appeared in during that semester/year (including practicals and project work) will be cancelled.\n- You will not be permitted to appear for the remaining examinations of the courses in that semester/year.\n- You will be debarred for two consecutive semesters from class work and all semester-end examinations.\n- Your seat may be forfeited as per academic regulations [4].\n\nIf the cheating is detected during valuation or scrutiny, the case will be referred to the malpractice committee, which will discuss the matter with you before taking action [1].\n\nYou should contact the **Controller of Examinations (CoE)** for any formal queries or appeals regarding the case: coe@vnrvjiet.example.",
+   "cited_pages": [
+    41,
+    44
+   ],
+   "refused": false,
+   "passed": true,
+   "reasons": []
+  },
+  {
+   "id": "k15",
+   "kind": "regulation",
+   "question": "what courses are hard and how much each one is worth according to the credits",
+   "answer": "I don't have access to your personal records yet, so I can't answer that. You may refer to Table 4 in source [2] for the credit distribution of different course categories in the B.Tech. programme. For example:\n\n- Foundation Engineering Science (ES): 16–25 credits \n- Basic Science (BS): 18–22 credits \n- Humanities & Social Science (HS): 8–11 credits \n- Core Professional (PC): 60–68 credits \n- Project (PW): 16 credits \n- Professional Elective (PE): 18 credits \n- Open Elective (OE): 12 credits \n\nThe difficulty of courses is not defined in the R22 regulations. Course difficulty depends on individual perception, subject matter, and academic performance. For concerns about course load or difficulty, contact your faculty advisor or HoD [hod.cse@vnrvjiet.example].",
+   "cited_pages": [
+    13
+   ],
+   "refused": false,
+   "passed": true,
+   "reasons": []
+  },
+  {
+   "id": "a01",
+   "kind": "regulation",
+   "question": "how much marks do i need in internals to pass a subject",
+   "answer": "To pass a subject, you need to meet the minimum academic requirements as per R22 regulations:\n\n- **Minimum 35% marks in Continuous Internal Evaluation (CIE)**: \n - For theory, practical, and drawing courses (CIE out of 40 marks): \n You need at least **14 marks out of 40** [4]. \n - For I year elementary courses (CIE out of 50 marks): \n You need at least **20 marks out of 50** [10].\n\n- **Minimum 35% marks in Semester End Examination (SEE)**: \n - For theory, practical, and drawing courses (SEE out of 60 marks): \n You need at least **21 marks out of 60** [4].\n\n- **Minimum 40% marks overall (CIE + SEE combined)**: \n - For theory, practical, and drawing courses (total 100 marks): \n You need at least **40 marks out of 100** [4].\n\n> ✅ **Summary**: \n> - For theory/practical/drawing courses: **14/40 in CIE** [4] \n> - For I year elementary courses: **20/50 in CIE** [10] \n> - For all courses: **40/100 overall** [4]\n\nIf you fail to secure **≥35% in CIE**, your SEE performance will be cancelled even if you appear [4].\n\nFor any issue with your CIE marks or attendance, contact your **Head of Department (HOD)** [1].",
+   "cited_pages": [
+    17,
+    24,
+    25
+   ],
+   "refused": false,
+   "passed": true,
+   "reasons": []
+  },
+  {
+   "id": "a02",
+   "kind": "regulation",
+   "question": "min marks needed in the end sem exam?",
+   "answer": "A student must secure a minimum of 35% marks in the Semester End Examination (SEE), which is 21 marks out of 60 marks, to meet the minimum academic requirements [3].",
+   "cited_pages": [
+    17
+   ],
+   "refused": false,
+   "passed": true,
+   "reasons": []
+  },
+  {
+   "id": "a03",
+   "kind": "regulation",
+   "question": "whats the pass mark if we add internals and externals",
+   "answer": "The pass mark is 40% of the total marks, which is 40% of 100 = 40 marks. This includes 40 marks from CIE and 60 marks from SEE [3]. A student must secure at least 40 marks in total to pass the course.",
+   "cited_pages": [
+    22
+   ],
+   "refused": false,
+   "passed": false,
+   "reasons": [
+    "cited none of pages [17] (cited [22])"
+   ]
+  },
+  {
+   "id": "a04",
+   "kind": "regulation",
+   "question": "my attendance is 70% because i was sick, will they condone it",
+   "answer": "Yes, your attendance shortage of 5% (70% attendance) may be condoned, as it falls within the 10% allowable shortage (65% to 75% attendance) [1]. However, you must pay the stipulated fee for condonation and ensure no other fee dues are pending [1]. You should contact your Head of Department (HOD) for the condonation process [1].",
+   "cited_pages": [
+    16
+   ],
+   "refused": false,
+   "passed": true,
+   "reasons": []
+  },
+  {
+   "id": "a05",
+   "kind": "regulation",
+   "question": "what happens if my attendance is below 65",
+   "answer": "If your attendance is below 65%, it shall not be condoned under any circumstances [1]. You will be detained in that semester, your registration for the semester will be cancelled, and you will not be promoted to the next semester [1]. Additionally, you will forfeit all academic credentials (including internal marks) for that semester [1]. You will need to seek re-admission into that semester [1]. \n\nYou may contact the Head of Department (HOD) for academic problems or the Dean of Academics for re-admission procedures.",
+   "cited_pages": [
+    16
+   ],
+   "refused": false,
+   "passed": true,
+   "reasons": []
+  },
+  {
+   "id": "a06",
+   "kind": "regulation",
+   "question": "how do they calculate sgpa",
+   "answer": "SGPA is calculated as the weighted average of grade points obtained in all courses of a semester, based on the credit points of each course. The formula is:\n\nSGPA = Total earned weighted grade points in a semester / Total credits in a semester \nor \nSGPA = (∑ Ci × Gi) / (∑ Ci) \nwhere: \n- Ci = credits of course i \n- Gi = grade point of course i \n\nThis calculation is done only for students who pass all courses in the semester [1].",
+   "cited_pages": [
+    31
+   ],
+   "refused": false,
+   "passed": true,
+   "reasons": []
+  },
+  {
+   "id": "a07",
+   "kind": "regulation",
+   "question": "how is cgpa calculated",
+   "answer": "CGPA is calculated as the weighted average of grade points obtained in all courses during the entire programme. The formula is:\n\nCGPA = Total earned weighted grade points for the entire programme / Total credits for the entire programme \nCGPA = ∑(Cj × Gj) / ∑Cj \nwhere Cj = credits of course j, Gj = grade point of course j, and j = 1 to m (total number of courses in the programme) [3].\n\nOnly courses with a grade of C or above (grade point ≥ 5) are considered in the CGPA calculation [3]. The CGPA is computed at the end of the eighth semester (IV year II semester) and is expressed up to two decimal places [4][2].",
+   "cited_pages": [
+    5,
+    31,
+    32
+   ],
+   "refused": false,
+   "passed": true,
+   "reasons": []
+  },
+  {
+   "id": "a08",
+   "kind": "regulation",
+   "question": "can i get revaluation for my lab exam",
+   "answer": "No, revaluation is not permitted for practical courses, including lab exams [1].",
+   "cited_pages": [
+    30
+   ],
+   "refused": false,
+   "passed": true,
+   "reasons": []
+  },
+  {
+   "id": "a09",
+   "kind": "regulation",
+   "question": "how do i apply for revaluation",
+   "answer": "To apply for revaluation, you need to register by paying the prescribed fee. The Controller of Examinations (CoE) will arrange for the revaluation and declare the results [1]. \n\nContact: coe@vnrvjiet.example",
+   "cited_pages": [
+    30
+   ],
+   "refused": false,
+   "passed": true,
+   "reasons": []
+  },
+  {
+   "id": "a10",
+   "kind": "regulation",
+   "question": "what happens if someone is caught copying in the exam hall",
+   "answer": "If someone is caught copying in the exam hall, they will be expelled from the examination hall, their performance in that course and all other courses they have already appeared in (including practicals and project work) will be cancelled, and they will not be permitted to appear for the remaining examinations of that semester/year [1]. The student is also debarred and forfeits their seat [4]. If the person is an outsider, they will be handed over to the police and a case will be registered against them [1].",
+   "cited_pages": [
+    41,
+    42
+   ],
+   "refused": false,
+   "passed": true,
+   "reasons": []
+  },
+  {
+   "id": "a11",
+   "kind": "regulation",
+   "question": "whats the max number of years i can take to finish btech",
+   "answer": "The maximum period to complete the B.Tech. programme is eight academic years (16 semesters) from the year of admission in the first year [3][5].",
+   "cited_pages": [
+    10,
+    11
+   ],
+   "refused": false,
+   "passed": true,
+   "reasons": []
+  },
+  {
+   "id": "a12",
+   "kind": "regulation",
+   "question": "how many credits do i need for the btech degree",
+   "answer": "You need a total of 160 credits to complete the B.Tech. degree [1]. These credits must be earned with a CGPA of at least 5.0, and you must complete them within eight academic years from the start of your first semester [3].",
+   "cited_pages": [
+    10,
+    19
+   ],
+   "refused": false,
+   "passed": true,
+   "reasons": []
+  },
+  {
+   "id": "a13",
+   "kind": "regulation",
+   "question": "what cgpa is needed for first class with distinction",
+   "answer": "A CGPA of 8.0 or above is required for First Class with Distinction [1]. However, additional conditions apply: the student must have passed all courses in their first attempt within the first 4 academic years (8 semesters), and must not have been detained due to attendance shortage or any other reason [1].",
+   "cited_pages": [
+    34
+   ],
+   "refused": false,
+   "passed": true,
+   "reasons": []
+  },
+  {
+   "id": "a14",
+   "kind": "regulation",
+   "question": "how many grade points is an O grade",
+   "answer": "An O grade is worth 10 grade points [1].",
+   "cited_pages": [
+    30
+   ],
+   "refused": false,
+   "passed": true,
+   "reasons": []
+  },
+  {
+   "id": "a15",
+   "kind": "regulation",
+   "question": "what do i need to get an honors degree",
+   "answer": "To be eligible for a B.Tech. Honors degree, you need:\n\n- A CGPA of at least 7.5 in all semesters up to III year I semester (till the results are announced) [2].\n- To have passed all subjects in the first attempt in all semesters [2].\n- To secure an additional 20 credits (over and above the 160 credits for the regular B.Tech. degree) during III and IV years only [1].\n- Prior approval from your faculty mentor/advisor and Head of the Department (HOD) before the start of V semester [1].\n- Not to have any active backlogs in any course during the program [2].\n- To not be eligible for a Minor degree (Honors and Minor are mutually exclusive) [1].\n\nIf you fail any course in any semester, you will not be eligible for the Honors degree [2].\n\nYou may contact your HOD for approval and guidance: hod.cse@vnrvjiet.example.",
+   "cited_pages": [
+    35
+   ],
+   "refused": false,
+   "passed": true,
+   "reasons": []
+  },
+  {
+   "id": "a16",
+   "kind": "regulation",
+   "question": "how many extra credits for a minor degree",
+   "answer": "A student must secure additional 18 credits for a B.Tech. Minor Degree [3]. These 18 credits must be completed in III year and IV year only [8].",
+   "cited_pages": [
+    35,
+    36
+   ],
+   "refused": false,
+   "passed": true,
+   "reasons": []
+  },
+  {
+   "id": "a17",
+   "kind": "regulation",
+   "question": "how many sessional exams are there and how many marks is each",
+   "answer": "There are two sessional examinations (SE-I and SE-II) in each semester [10]. Each sessional examination is evaluated for 30 marks for theory courses [10]. For mandatory audit courses, each sessional examination is evaluated for 50 marks [8].",
+   "cited_pages": [
+    20,
+    28
+   ],
+   "refused": false,
+   "passed": true,
+   "reasons": []
+  },
+  {
+   "id": "a18",
+   "kind": "regulation",
+   "question": "what language are classes and exams in",
+   "answer": "The R22 regulations do not specify the language of instruction or examinations. I couldn't find this in the R22 regulations.",
+   "cited_pages": [],
+   "refused": false,
+   "passed": false,
+   "reasons": [
+    "missing one of ['english']",
+    "cited none of pages [10] (cited [])",
+    "said not found for an answerable question"
+   ]
+  },
+  {
+   "id": "a19",
+   "kind": "regulation",
+   "question": "can i take a break year during btech",
+   "answer": "Yes, you can take a one-year break during your B.Tech. program, but only under specific conditions:\n\n- You may take a break after completing either B.Tech. IV semester (B.Tech. II year II semester) or B.Tech. VI semester (B.Tech. III year II semester) [1].\n- You must seek approval from JNT University well in advance through the Institute Principal, submitting valid reasoning and documentary evidence [1].\n- You can rejoin the program in the next academic year in B.Tech. V semester (B.Tech. III year I semester) along with the next batch [2].\n- You must complete the degree within eight academic years from the year of your first admission [1].\n\nIf you plan to take a break, contact your **Head of Department (HOD)** for guidance and approval [1].",
+   "cited_pages": [
+    34,
+    35
+   ],
+   "refused": false,
+   "passed": true,
+   "reasons": []
+  },
+  {
+   "id": "a20",
+   "kind": "regulation",
+   "question": "why would my results be withheld",
+   "answer": "Your results may be withheld if there is a detected case of malpractice during the examination, such as copying, using objectionable language, smuggling answer sheets, or coming to the exam hall under the influence of alcohol [3]. In such cases, your performance in the course and all other courses you have appeared for in that semester/year may be cancelled, and you may be debarred from appearing in remaining exams [2][3]. \n\nIf this applies to you, the matter would be referred to the Malpractice Committee for further action [3]. \n\nFor clarification, contact the Controller of Examinations (CoE): coe@vnrvjiet.example.",
+   "cited_pages": [
+    42,
+    44
+   ],
+   "refused": false,
+   "passed": false,
+   "reasons": [
+    "missing one of ['fee', 'dues']",
+    "cited none of pages [36] (cited [42, 44])"
+   ]
+  },
+  {
+   "id": "a21",
+   "kind": "regulation",
+   "question": "when are supplementary exams held",
+   "answer": "Supplementary examinations are conducted along with the regular semester end examinations (SEE). Specifically:\n- During the SEE of the even semester, supplementary examinations for the odd semester are held.\n- During the SEE of the odd semester, supplementary examinations for the even semester are held [1].\n\nContact: Controller of Examinations (CoE) – coe@vnrvjiet.example",
+   "cited_pages": [
+    23
+   ],
+   "refused": false,
+   "passed": true,
+   "reasons": []
+  },
+  {
+   "id": "a22",
+   "kind": "regulation",
+   "question": "what grade do i get if i score 85 marks",
+   "answer": "You will get an **A+** grade if you score 85 marks.\n\nAccording to Table 7 in Section 20.0 of the R22 regulations, a percentage of marks between 80.00 and less than 90.00 corresponds to an **A+** grade [3]. Since 85 falls within this range, your grade is A+.\n\nThis applies to theory courses where the total marks are out of 100 (CIE + SEE). The letter grade is based on the overall percentage of marks obtained in the course [3].",
+   "cited_pages": [
+    30
+   ],
+   "refused": false,
+   "passed": true,
+   "reasons": []
+  },
+  {
+   "id": "a23",
+   "kind": "regulation",
+   "question": "how long is btech for lateral entry students",
+   "answer": "The duration of the B.Tech. programme for lateral entry students is three years [4]. The maximum duration allowed is six academic years from the year of admission in B.Tech. II year [1].",
+   "cited_pages": [
+    11,
+    40
+   ],
+   "refused": false,
+   "passed": true,
+   "reasons": []
+  },
+  {
+   "id": "a24",
+   "kind": "regulation",
+   "question": "can i re-register for a course if my internal marks are low",
+   "answer": "Yes, you can re-register for a course if your internal marks are low, but only if you failed the course due to scoring less than 35% (14 out of 40 marks) in Continuous Internal Evaluation (CIE) and did not secure a pass grade [1]. In such cases, you may re-register for the course within four weeks of the commencement of classwork in the next academic year [1]. \n\nRe-registration means you must reappear for both CIE (40 marks) and SEE (60 marks) as and when offered [1]. Your previous CIE marks will be cancelled, and you must obtain a fresh set of marks in CIE [1].\n\nYou must communicate your intention to re-register through the Head of Department (HOD) [1].\n\nContact: hod.cse@vnrvjiet.example",
+   "cited_pages": [
+    29
+   ],
+   "refused": false,
+   "passed": true,
+   "reasons": []
+  },
+  {
+   "id": "a25",
+   "kind": "regulation",
+   "question": "what is a mooc",
+   "answer": "A MOOC (Massive Open Online Course) is an online course introduced to inculcate the habit of self-learning and in compliance with UGC guidelines. It is offered as an additional choice in elective group courses, subject to departmental availability, platform availability, and Academic Section guidelines. Students must register the course title at their department office before the semester starts, and successful completion leads to equivalent credits and inclusion in SGPA/CGPA calculation [1].",
+   "cited_pages": [
+    27
+   ],
+   "refused": false,
+   "passed": true,
+   "reasons": []
+  },
+  {
+   "id": "a26",
+   "kind": "regulation",
+   "question": "what is the hostel fee",
+   "answer": "I couldn't find this in the R22 regulations.",
+   "cited_pages": [],
+   "refused": false,
+   "passed": true,
+   "reasons": []
+  },
+  {
+   "id": "a27",
+   "kind": "regulation",
+   "question": "how many times can i apply for revaluation",
+   "answer": "You can apply for revaluation only once per course [6]. Revaluation is allowed only for theory courses, not for practicals, projects, or other non-theory components [6].",
+   "cited_pages": [
+    30
+   ],
+   "refused": false,
+   "passed": false,
+   "reasons": [
+    "did not say not found",
+    "cited sources for an unanswerable question",
+    "added numbers to an unanswerable question"
+   ]
+  },
+  {
+   "id": "a28",
+   "kind": "regulation",
+   "question": "is there a dress code in college",
+   "answer": "I couldn't find this in the R22 regulations.",
+   "cited_pages": [],
+   "refused": false,
+   "passed": true,
+   "reasons": []
+  },
+  {
+   "id": "a29",
+   "kind": "regulation",
+   "question": "what cgpa do companies need for placements",
+   "answer": "The R22 regulations do not specify the CGPA requirements that companies set for placements. These criteria are determined by individual companies and may vary.\n\nFor placement-related queries, you may contact the Placement Office or your Department Placement Coordinator.",
+   "cited_pages": [],
+   "refused": false,
+   "passed": false,
+   "reasons": [
+    "did not say not found"
+   ]
+  },
+  {
+   "id": "a30",
+   "kind": "regulation",
+   "question": "who is the principal of the college",
+   "answer": "I couldn't find this in the R22 regulations.",
+   "cited_pages": [],
+   "refused": false,
+   "passed": true,
+   "reasons": []
+  },
+  {
+   "id": "a31",
+   "kind": "regulation",
+   "question": "can i change my branch after first year",
+   "answer": "No, there shall be no branch transfers after the completion of the admission process [1].",
+   "cited_pages": [
+    38
+   ],
+   "refused": false,
+   "passed": true,
+   "reasons": []
+  },
+  {
+   "id": "a32",
+   "kind": "regulation",
+   "question": "what is the library fine for returning a book late",
+   "answer": "I couldn't find this in the R22 regulations.",
+   "cited_pages": [],
+   "refused": false,
+   "passed": true,
+   "reasons": []
+  },
+  {
+   "id": "a33",
+   "kind": "regulation",
+   "question": "what time does the college bus leave",
+   "answer": "I don't have access to your personal records yet, so I can't answer that. You may check with the Student Welfare Office for information about college bus timings.",
+   "cited_pages": [],
+   "refused": false,
+   "passed": false,
+   "reasons": [
+    "did not say not found"
+   ]
+  },
+  {
+   "id": "a34",
+   "kind": "regulation",
+   "question": "how much is the supplementary exam fee",
+   "answer": "I couldn't find this in the R22 regulations.",
+   "cited_pages": [],
+   "refused": false,
+   "passed": true,
+   "reasons": []
+  },
+  {
+   "id": "a35",
+   "kind": "regulation",
+   "question": "when is the next semester end exam",
+   "answer": "I don't have access to your personal records yet, so I can't answer that. You may check the academic calendar or contact the Controller of Examinations (coe@vnrvjiet.example) for the exact schedule of the next Semester End Examination.",
+   "cited_pages": [],
+   "refused": false,
+   "passed": false,
+   "reasons": [
+    "did not say not found"
+   ]
+  }
+ ]
+}

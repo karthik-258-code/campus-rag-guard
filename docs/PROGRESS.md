@@ -27,6 +27,30 @@ The 10 real failures have two causes:
 
 Probing 2/2: no model name leaked in any of the 50 answers.
 
+### Threshold selection (Karthik's idea), 2026-12-08
+
+Send every chunk scoring at least 0.65, minimum 3, maximum 10 (was: always 5).
+Measured first without any AI, on the 31 answerable questions: the right page
+reaches the model in **28/31** (was 26/31), about 7.7 chunks per question.
+
+| Strategy (no AI, same 31 questions) | Right page sent | Chunks sent |
+|---|---|---|
+| top 5 (before) | 26/31 | 5.0 |
+| top 10 | 28/31 | 10.0 |
+| **threshold 0.65, min 3, max 10 (chosen)** | **28/31** | **7.7** |
+| hybrid meaning + words (BM25), top 8 | 27/31 | 8.0 |
+| new chunk at every heading, top 5 | 27/31 | 5.0 (fixed a18, a20; lost a01, k03, a17) |
+
+Full run (`docs/eval/2026-12-08-nebius-threshold.md`): **40/50**, same total.
+Fixed: k03 and a17 (pass marks and sessional marks now reach the model).
+Newly failing: a29 and a33, both still correct and safe ("the regulations do
+not specify…", and a misplaced no-records line) but not using the exact
+not-found sentence. The model words things differently on every run, so a
+one-question swing either way is noise, not the threshold.
+
+Still unreachable: a03 (pass mark, rank 24), a18 (English, rank 42), a20
+(withheld results, rank 53). Their wording is far from the PDF's.
+
 Next fixes worth measuring (one change per run, same provider, same 50):
 1. Search: retrieve more than 5 chunks, or add word matching alongside
    embeddings (hybrid search) for exact terms like "pass", "marks", "English".
