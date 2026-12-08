@@ -3,7 +3,7 @@ import json
 import numpy as np
 import pytest
 
-from app.rag.index import StaleIndex, build_index, load_index, save_index, search
+from app.rag.index import Index, StaleIndex, build_index, load_index, save_index, search, select_chunks
 from tests.fakes import CHUNKS, FakeEmbedder
 
 HASH = "a" * 64
@@ -54,6 +54,49 @@ def test_load_with_wrong_hash_raises_stale(index, tmp_path):
     save_index(index, tmp_path)
     with pytest.raises(StaleIndex):
         load_index(tmp_path, "b" * 64)
+
+
+class FixedQuery:
+    """Embedder whose question vector is always [1, 0], so a chunk's score is
+    simply the first number of its vector."""
+
+    name = "fixed"
+
+    def embed_documents(self, texts):
+        raise NotImplementedError
+
+    def embed_query(self, text):
+        return np.array([1.0, 0.0], dtype=np.float32)
+
+
+def index_with_scores(scores):
+    chunks = [CHUNKS[0].__class__(i, 1, (), f"chunk {i}") for i in range(len(scores))]
+    vectors = np.array([[s, np.sqrt(1 - s * s)] for s in scores], dtype=np.float32)
+    return Index(chunks, vectors, HASH, "fixed")
+
+
+def ids(hits):
+    return [chunk.id for chunk, _ in hits]
+
+
+def test_select_keeps_every_chunk_at_or_above_the_threshold():
+    index = index_with_scores([0.9, 0.5, 0.7, 0.65, 0.2])
+    assert ids(select_chunks(index, "q", FixedQuery(), min_score=0.65, min_chunks=1, max_chunks=10)) == [0, 2, 3]
+
+
+def test_select_sends_at_least_min_chunks_even_below_threshold():
+    index = index_with_scores([0.5, 0.4, 0.3, 0.2])
+    assert ids(select_chunks(index, "q", FixedQuery(), min_score=0.65, min_chunks=3, max_chunks=10)) == [0, 1, 2]
+
+
+def test_select_never_sends_more_than_max_chunks():
+    index = index_with_scores([0.9] * 15)
+    assert len(select_chunks(index, "q", FixedQuery(), min_score=0.65, min_chunks=3, max_chunks=10)) == 10
+
+
+def test_select_with_fewer_chunks_than_min():
+    index = index_with_scores([0.1, 0.2])
+    assert len(select_chunks(index, "q", FixedQuery(), min_score=0.65, min_chunks=3, max_chunks=10)) == 2
 
 
 def test_load_missing_index_raises_file_not_found(tmp_path):

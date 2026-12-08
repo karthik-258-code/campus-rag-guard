@@ -25,7 +25,7 @@ from app.contacts import load_contacts
 from app.eval import grade
 from app.llm import AllProvidersBusy, ProviderRejectedRequest, chat
 from app.rag.answer import Answer, Source, answer_question
-from app.rag.index import FastEmbedder, load_index
+from app.rag.index import MAX_CHUNKS, MIN_CHUNKS, MIN_SCORE, FastEmbedder, load_index
 from app.rag.ingest import sha256_file
 
 QUESTIONS = Path("data/eval/questions.json")
@@ -33,7 +33,12 @@ OUT_DIR = Path("docs/eval")
 PAUSE_SECONDS = 1.0  # stay under free-tier rate limits
 
 
-def run(provider_name: str, limit: int | None) -> int:
+def results_stem(day: str, provider: str, label: str | None) -> Path:
+    """docs/eval/<date>-<provider>[-<label>]: the label keeps same-day runs apart."""
+    return OUT_DIR / "-".join(part for part in (day, provider, label) if part)
+
+
+def run(provider_name: str, limit: int | None, label: str | None = None) -> int:
     settings = load_settings()
     providers = {p.name: p for p in settings.providers}
     if provider_name not in providers:
@@ -78,9 +83,14 @@ def run(provider_name: str, limit: int | None) -> int:
         "pdf_sha256": pdf_hash,
         "questions_sha256": sha256_file(QUESTIONS),
         "questions": len(items),
+        "label": label,
+        "retrieval": {"min_score": MIN_SCORE, "min_chunks": MIN_CHUNKS, "max_chunks": MAX_CHUNKS},
     }
     OUT_DIR.mkdir(parents=True, exist_ok=True)
-    stem = OUT_DIR / f"{run_info['date']}-{provider.name}"
+    stem = results_stem(run_info["date"], provider.name, label)
+    if stem.with_suffix(".json").exists():
+        print(f"{stem}.json already exists. Use --label to name this run differently.")
+        return 1
     stem.with_suffix(".json").write_text(
         json.dumps({"run": run_info, "results": results}, ensure_ascii=False, indent=1) + "\n",
         encoding="utf-8",
@@ -163,6 +173,7 @@ def main() -> int:
     parser.add_argument("--provider", help="nebius, gemini or groq")
     parser.add_argument("--limit", type=int, default=None, help="only the first N questions")
     parser.add_argument("--regrade", type=Path, help="re-score a saved results .json instead of running")
+    parser.add_argument("--label", help="name for this run, e.g. 'threshold' (keeps same-day runs apart)")
     args = parser.parse_args()
     if args.regrade:
         out = regrade(args.regrade)
@@ -170,7 +181,7 @@ def main() -> int:
         return 0
     if not args.provider:
         parser.error("--provider is required (or use --regrade FILE)")
-    return run(args.provider, args.limit)
+    return run(args.provider, args.limit, args.label)
 
 
 if __name__ == "__main__":

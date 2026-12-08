@@ -91,6 +91,29 @@ def load_index(directory: Path, expected_sha256: str) -> Index:
     return Index(chunks, vectors, meta["pdf_sha256"], meta["embedder"])
 
 
+MIN_SCORE = 0.65   # chosen by measuring the 31 answerable eval questions (see docs/PROGRESS.md)
+MIN_CHUNKS = 3     # always send a few, even when nothing scores high
+MAX_CHUNKS = 10    # never flood the prompt
+
+
+def select_chunks(
+    index: Index,
+    query: str,
+    embedder: Embedder,
+    min_score: float = MIN_SCORE,
+    min_chunks: int = MIN_CHUNKS,
+    max_chunks: int = MAX_CHUNKS,
+) -> list[tuple[Chunk, float]]:
+    """Every chunk scoring at least `min_score`, best first, but never fewer
+    than `min_chunks` or more than `max_chunks`. A clear question gets the few
+    chunks that match; a vague one gets more."""
+    ranked = search(index, query, embedder, k=len(index.chunks))
+    # Vectors are 32-bit floats: a score of exactly 0.65 can come out as
+    # 0.6499999762, so allow for that rounding when comparing.
+    above = [hit for hit in ranked if hit[1] >= min_score - 1e-6][:max_chunks]
+    return above if len(above) >= min_chunks else ranked[:min_chunks]
+
+
 def search(index: Index, query: str, embedder: Embedder, k: int = 5) -> list[tuple[Chunk, float]]:
     """Return the k chunks whose meaning is closest to `query`, best first."""
     if embedder.name != index.embedder_name:

@@ -1,6 +1,12 @@
 import json
+from pathlib import Path
 
-from scripts.run_eval import regrade
+from scripts.run_eval import regrade, results_stem
+
+
+def test_results_stem_with_and_without_label():
+    assert results_stem("2026-12-07", "nebius", None) == Path("docs/eval/2026-12-07-nebius")
+    assert results_stem("2026-12-07", "nebius", "threshold") == Path("docs/eval/2026-12-07-nebius-threshold")
 
 
 def test_regrade_writes_a_new_file_and_keeps_the_original(tmp_path):

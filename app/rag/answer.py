@@ -6,7 +6,7 @@ from typing import Callable
 
 from app.contacts import Contact, scrub_contacts
 from app.llm import LLMResult
-from app.rag.index import Embedder, Index, search
+from app.rag.index import Embedder, Index, search, select_chunks
 from app.rag.ingest import Chunk
 
 NOT_FOUND = "I couldn't find this in the R22 regulations."
@@ -97,9 +97,11 @@ def answer_question(
     embedder: Embedder,
     llm: Callable[[list[dict]], LLMResult],
     contacts: list[Contact],
-    k: int = 5,
+    k: int | None = None,
 ) -> Answer:
-    hits = search(index, question, embedder, k)
+    """`k` forces exactly the top k chunks (used by tests); by default the
+    threshold rule in select_chunks decides how many to send."""
+    hits = search(index, question, embedder, k) if k else select_chunks(index, question, embedder)
     result = llm(build_messages(question, hits, contacts))
     if result.refused:
         return Answer(result.text, [], result.provider, True)
