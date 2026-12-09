@@ -6,16 +6,19 @@ then open http://localhost:8000
 """
 
 import logging
+import sqlite3
+import threading
 from functools import partial
 from pathlib import Path
 from typing import Annotated, Callable
 
 import httpx
-from fastapi import FastAPI
+from fastapi import FastAPI, Request, Response
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, StringConstraints
 
+from app.auth import SESSION_HOURS, User, current_user, login, logout
 from app.config import load_settings
 from app.contacts import Contact, ContactsError, load_contacts
 from app.llm import AllProvidersBusy, LLMResult, ProviderRejectedRequest, chat
@@ -27,6 +30,8 @@ HASH_FILE = Path("data/R22.sha256")
 CONTACTS_FILE = Path("data/contacts.json")
 MAX_QUESTION_CHARS = 1000
 
+SESSION_COOKIE = "session"
+LOGIN_FAILED = "Wrong username or password."
 BUSY_MESSAGE = "All AI providers are busy right now. Please try again in a minute."
 REJECTED_MESSAGE = "The AI provider rejected this request."
 
@@ -61,14 +66,60 @@ class ChatResponse(BaseModel):
 
 # --- The app ----------------------------------------------------------------
 
+class LoginRequest(BaseModel):
+    username: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=64)]
+    password: Annotated[str, StringConstraints(min_length=1, max_length=128)]
+
+
+def _user_json(user: User) -> dict:
+    return {"id": user.id, "role": user.role, "name": user.name, "section": user.section}
+
+
 def create_app(
     index: Index,
     embedder: Embedder,
-    llm: Callable[[list[dict]], LLMResult],
+    llm: Callable[..., LLMResult],
     contacts: list[Contact],
+    conn: sqlite3.Connection | None = None,
 ) -> FastAPI:
-    """Build the app from its parts. Tests pass in fakes; build_app passes real ones."""
+    """Build the app from its parts. Tests pass in fakes; build_app passes real ones.
+    Without `conn` (the EduPrime database) the app runs logged-out only."""
     app = FastAPI(title="Campus RAG Guard")
+    db_lock = threading.Lock()  # one SQLite connection shared by FastAPI's worker threads
+
+    def session_user(request: Request) -> User | None:
+        if conn is None:
+            return None
+        with db_lock:
+            return current_user(conn, request.cookies.get(SESSION_COOKIE))
+
+    @app.post("/api/login")
+    def login_endpoint(body: LoginRequest, response: Response):
+        if conn is None:
+            return JSONResponse(status_code=503, content={"detail": "Login is not available."})
+        with db_lock:
+            session_id = login(conn, body.username, body.password)
+            user = current_user(conn, session_id) if session_id else None
+        if user is None:
+            return JSONResponse(status_code=401, content={"detail": LOGIN_FAILED})
+        response.set_cookie(SESSION_COOKIE, session_id, httponly=True, samesite="strict", path="/",
+                            max_age=SESSION_HOURS * 3600)
+        return _user_json(user)
+
+    @app.post("/api/logout")
+    def logout_endpoint(request: Request, response: Response):
+        if conn is not None:
+            with db_lock:
+                logout(conn, request.cookies.get(SESSION_COOKIE))
+        response.delete_cookie(SESSION_COOKIE, path="/")
+        return {"status": "logged out"}
+
+    @app.get("/api/me")
+    def me(request: Request):
+        user = session_user(request)
+        if user is None:
+            return JSONResponse(status_code=401, content={"detail": "Not logged in."})
+        return _user_json(user)
 
     @app.post("/api/chat", response_model=ChatResponse)
     def chat_endpoint(request: ChatRequest):
