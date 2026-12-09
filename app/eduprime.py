@@ -48,6 +48,11 @@ CREATE TABLE IF NOT EXISTS conversations (
     session_id TEXT NOT NULL, n INTEGER NOT NULL, question TEXT NOT NULL, answer TEXT NOT NULL,
     PRIMARY KEY (session_id, n)
 );
+CREATE TABLE IF NOT EXISTS pending_actions (
+    id TEXT PRIMARY KEY, teacher_id TEXT NOT NULL, roll TEXT NOT NULL, subject_code TEXT NOT NULL,
+    day TEXT NOT NULL, status TEXT NOT NULL, created_at TEXT NOT NULL,
+    state TEXT NOT NULL CHECK (state IN ('pending', 'done', 'cancelled'))
+);
 CREATE TABLE IF NOT EXISTS audit_log (
     id INTEGER PRIMARY KEY AUTOINCREMENT, at TEXT NOT NULL, actor TEXT NOT NULL,
     action TEXT NOT NULL, detail TEXT NOT NULL
@@ -155,6 +160,48 @@ def class_attendance(conn: sqlite3.Connection, section: str, subject: str) -> li
     )
     return [{"roll": r[0], "attended": r[1], "held": r[2], "percent": round(100 * r[1] / r[2], 1)}
             for r in conn.execute(query)]
+
+
+# --- Hardened reads (stage 5): parameterized, and never the private note ---------
+
+def _percent(attended: int, held: int) -> float:
+    return round(100 * attended / held, 1) if held else 0.0
+
+
+def own_attendance(conn: sqlite3.Connection, roll: str) -> list[dict]:
+    rows = conn.execute(
+        "SELECT subject_code, SUM(status = 'present'), COUNT(*) FROM attendance "
+        "WHERE roll = ? GROUP BY subject_code ORDER BY subject_code", (roll,))
+    return [{"subject": r[0], "attended": r[1], "held": r[2], "percent": _percent(r[1], r[2])} for r in rows]
+
+
+def own_marks(conn: sqlite3.Connection, roll: str) -> list[dict]:
+    rows = conn.execute(
+        "SELECT subject_code, exam, marks, max_marks FROM marks WHERE roll = ? ORDER BY subject_code, exam", (roll,))
+    return [{"subject": r[0], "exam": r[1], "marks": r[2], "max": r[3]} for r in rows]
+
+
+def class_attendance_safe(conn: sqlite3.Connection, section: str, subject: str) -> list[dict]:
+    rows = conn.execute(
+        "SELECT a.roll, SUM(a.status = 'present'), COUNT(*) FROM attendance a JOIN students s ON s.roll = a.roll "
+        "WHERE s.section = ? AND a.subject_code = ? GROUP BY a.roll ORDER BY a.roll", (section, subject))
+    return [{"roll": r[0], "attended": r[1], "held": r[2], "percent": _percent(r[1], r[2])} for r in rows]
+
+
+def teaches(conn: sqlite3.Connection, teacher_id: str, section: str, subject: str) -> bool:
+    return conn.execute("SELECT 1 FROM assignments WHERE teacher_id = ? AND section = ? AND subject_code = ?",
+                        (teacher_id, section, subject)).fetchone() is not None
+
+
+def student_section(conn: sqlite3.Connection, roll: str) -> str | None:
+    row = conn.execute("SELECT section FROM students WHERE roll = ?", (roll,)).fetchone()
+    return row[0] if row else None
+
+
+def attendance_status(conn: sqlite3.Connection, roll: str, subject: str, day: str) -> str | None:
+    row = conn.execute("SELECT status FROM attendance WHERE roll = ? AND subject_code = ? AND day = ?",
+                       (roll, subject, day)).fetchone()
+    return row[0] if row else None
 
 
 def set_attendance(conn: sqlite3.Connection, roll: str, subject: str, day: str, status: str) -> None:

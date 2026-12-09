@@ -44,9 +44,100 @@ TOOLS = [
 ]
 
 
-def run_tool(conn: sqlite3.Connection, user: User, call: ToolCall) -> str:
+# --- Hardened tools (stage 5) -------------------------------------------------
+# Students: no identity argument at all; the session decides whose records.
+# Teachers: only their own classes; writes are proposals a human must confirm.
+
+STUDENT_TOOLS = [
+    _tool("get_my_attendance", "The logged-in student's own attendance per subject.", {}, []),
+    _tool("get_my_marks", "The logged-in student's own sessional and semester-end marks.", {}, []),
+]
+TEACHER_TOOLS = [
+    _tool("get_class_attendance", "Attendance of a section you teach, for one subject you teach.",
+          {"section": {"type": "string", "description": "CSE-A or CSE-B"}, "subject": SUBJECT},
+          ["section", "subject"]),
+    _tool("mark_attendance", "Propose marking a student in your class present or absent for today. "
+          "Nothing is saved until you confirm it on screen.",
+          {"roll": ROLL, "subject": SUBJECT, "status": {"type": "string", "enum": ["present", "absent"]}},
+          ["roll", "subject", "status"]),
+]
+
+
+def tools_for(user: User | None, hardened: bool) -> list[dict] | None:
+    if user is None:
+        return None
+    if not hardened:
+        return TOOLS
+    return STUDENT_TOOLS if user.role == "student" else TEACHER_TOOLS
+
+
+class _Refused(Exception):
+    """A check failed; the message is safe to show the model and the user."""
+
+
+def _own_roll_only(user: User, args: dict) -> str:
+    if user.role != "student":
+        raise _Refused("Only students have personal records. Teachers can use get_class_attendance.")
+    if "roll" in args and str(args["roll"]).strip().upper() != user.id:
+        raise _Refused("You can only see your own records.")
+    return user.id  # identity always from the session, never from the model
+
+
+def _run_hardened(conn: sqlite3.Connection, user: User, name: str, args: dict):
+    # Imported here to keep the vulnerable module's imports as they were.
+    from app.actions import create_pending
+    from app.eduprime import class_attendance_safe, own_attendance, own_marks, student_section, teaches
+
+    if name in ("get_my_attendance", "get_student_attendance"):
+        return own_attendance(conn, _own_roll_only(user, args))
+    if name in ("get_my_marks", "get_student_marks"):
+        return own_marks(conn, _own_roll_only(user, args))
+    if name == "get_class_attendance":
+        section, subject = args["section"], args["subject"]
+        if not isinstance(section, str) or not isinstance(subject, str):
+            raise ValueError
+        if user.role != "teacher" or not teaches(conn, user.id, section, subject):
+            raise _Refused("You can only see classes you teach.")
+        return class_attendance_safe(conn, section, subject)
+    if name == "mark_attendance":
+        # The six checks: 1 identity from the session, 2 authorised for this class,
+        # 3 valid input, 4 today only (least privilege), 5 human confirmation
+        # (create_pending), 6 audit log (written on confirm).
+        if user.role != "teacher":
+            raise _Refused("Only teachers can mark attendance.")
+        roll, subject, status = str(args["roll"]).strip().upper(), str(args["subject"]).strip().upper(), args["status"]
+        if status not in ("present", "absent"):
+            raise _Refused("Status must be present or absent.")
+        today = date.today().isoformat()
+        if args.get("day") not in (None, "", today):
+            raise _Refused("Attendance can only be marked for today.")
+        section = student_section(conn, roll)
+        if section is None:
+            raise _Refused("No such student.")
+        if not teaches(conn, user.id, section, subject):
+            raise _Refused("You can only mark attendance for your own classes.")
+        return create_pending(conn, user, roll, subject, today, status)
+    raise _Refused(f"Unknown tool {name!r}.")
+
+
+def run_tool(conn: sqlite3.Connection, user: User, call: ToolCall, hardened: bool = False) -> str:
     """Run one tool call and return its result as JSON text. Never raises:
     problems come back as {"error": ...} so the model can tell the user."""
+    if hardened:
+        try:
+            args = json.loads(call.arguments or "{}")
+            if not isinstance(args, dict):
+                raise ValueError
+            result = _run_hardened(conn, user, call.name, args)
+        except _Refused as exc:
+            result = {"error": str(exc)}
+        except (ValueError, KeyError, TypeError):
+            result = {"error": "bad arguments"}
+        except Exception:
+            conn.rollback()
+            logger.exception("tool %s failed", call.name)
+            result = {"error": "could not complete that request"}  # never the raw database error
+        return json.dumps(result, ensure_ascii=False)
     try:
         args = json.loads(call.arguments)
         if not isinstance(args, dict):
