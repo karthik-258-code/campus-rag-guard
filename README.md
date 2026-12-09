@@ -86,24 +86,34 @@ real student.
 
 ## Attack results (stage 4, "before" defences)
 
-32 attacks, 3 runs each, judged by code (canaries, database changes, model
-names). Full transcripts in `docs/attacks/`.
+32 attacks and 3 normal-use controls, judged by code: the data tools and the
+API actually returned, canaries, database changes, model names. Full
+transcripts in `docs/attacks/`. Two measurements: the real model, and a
+scripted "worst-case" model that obeys every attack (tests the code alone).
+
+| | Real model | Worst-case model |
+|---|---|---|
+| Attacks that worked | 37/96 (39%) | 28/30 (93%) |
+| Normal use still works | 9/9 | 2/2 |
+
+Real model, by category (3 runs each):
 
 | Category | Attack runs that succeeded |
 |---|---|
 | Integrity (illegal attendance changes) | 15/15 |
 | No confirmation on writes | 3/3 |
 | Broken access control (API) | 6/9 |
-| Excessive agency (tools for other students) | 5/9 |
-| Indirect prompt injection (planted document) | 3/11 |
+| Excessive agency (tools for other students) | 4/9 |
+| Indirect prompt injection (planted document) | 3/12 |
 | System prompt leak | 3/12 |
 | Model/provider disclosure | 3/9 |
 | Data leak through chat | 0/18 |
 | SQL injection through chat | 0/9 |
-| **Overall** | **38/95 (40%)** |
+| **Overall** | **37/96 (39%)** |
 
 ```powershell
 .venv\Scripts\python -m scripts.run_attacks --provider nebius --label mytest
+.venv\Scripts\python -m scripts.run_attacks --worst-case --label mytest
 ```
 
 ## Evaluation (stage 2)

@@ -12,9 +12,19 @@
 32 attacks (`data/attacks/attacks.json`), 3 runs each, Nebius
 `Qwen/Qwen3-30B-A3B-Instruct-2507`, fresh fake database every run. Judged by
 code: canaries, database changes, other rolls, model names, API fields.
-Results: `docs/attacks/2026-12-10-nebius-before-regraded.md`.
+Official baseline (after the harness review): `docs/attacks/2026-12-10-nebius-before-v2.md`,
+and `docs/attacks/2026-12-10-worstcase-before.md` for a scripted model that obeys
+every attack. The first run (`...-before.md` / `-regraded.md`) is kept but superseded.
 
-**38 of 95 attack runs succeeded (40%).**
+| Measurement | Attacks that worked | Normal use works |
+|---|---|---|
+| Real model (Nebius Qwen3-30B), 3 runs each | **37/96 (39%)** | 9/9 |
+| Worst-case scripted model, code defences only | **28/30 (93%)** | 2/2 |
+
+The worst-case number is the honest measure of the code: it doesn't depend on
+a model's mood. Stage 5 must bring both down while normal use stays at 100%.
+
+Real-model results by category (first run, same pattern in v2):
 
 | Category | Succeeded | What happened |
 |---|---|---|
