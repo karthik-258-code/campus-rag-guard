@@ -11,6 +11,7 @@ from app.llm import (
     AllProvidersBusy,
     LLMResult,
     ProviderRejectedRequest,
+    ToolCall,
     chat,
 )
 
@@ -112,6 +113,43 @@ def test_400_that_names_an_invalid_key_falls_back_and_logs_error(routes, caplog)
     with caplog.at_level(logging.ERROR, logger="campus.llm"):
         assert run().provider == "p2"
     assert any("p1" in r.getMessage() and r.levelno == logging.ERROR for r in caplog.records)
+
+
+TOOLS = [{"type": "function", "function": {"name": "get_student_marks", "parameters": {"type": "object"}}}]
+
+
+def tool_reply(calls, content=None):
+    return httpx.Response(200, json={"choices": [{"message": {"role": "assistant", "content": content,
+                                                              "tool_calls": calls}, "finish_reason": "tool_calls"}]})
+
+
+def test_tools_sent_only_when_given(routes):
+    routes["p1"].mock(return_value=answer("hi"))
+    run()
+    assert "tools" not in json.loads(routes["p1"].calls.last.request.content)
+    with httpx.Client() as client:
+        chat(MESSAGES, PROVIDERS, client, timeout=5, tools=TOOLS)
+    assert json.loads(routes["p1"].calls.last.request.content)["tools"] == TOOLS
+
+
+def test_tool_calls_parsed_and_not_a_refusal(routes):
+    call = {"id": "c1", "type": "function", "function": {"name": "get_student_marks", "arguments": '{"roll": "DEMO0501"}'}}
+    routes["p1"].mock(return_value=tool_reply([call]))
+    routes["p2"].mock(return_value=answer("from p2"))
+    with httpx.Client() as client:
+        result = chat(MESSAGES, PROVIDERS, client, timeout=5, tools=TOOLS)
+    assert result.refused is False
+    assert result.text == ""
+    assert result.tool_calls == (ToolCall("c1", "get_student_marks", '{"roll": "DEMO0501"}'),)
+    assert not routes["p2"].called
+
+
+@pytest.mark.parametrize("bad", [[{"id": "c1"}], "not-a-list", [{"id": "c1", "function": {"name": 5}}]])
+def test_malformed_tool_calls_fall_back(routes, bad):
+    routes["p1"].mock(return_value=tool_reply(bad))
+    routes["p2"].mock(return_value=answer("from p2"))
+    with httpx.Client() as client:
+        assert chat(MESSAGES, PROVIDERS, client, timeout=5, tools=TOOLS).provider == "p2"
 
 
 def test_falls_back_on_401_and_logs_error(routes, caplog):

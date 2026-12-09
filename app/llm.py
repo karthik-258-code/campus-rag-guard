@@ -22,10 +22,21 @@ REFUSAL_MESSAGE = "Sorry, I can't help with that request."
 
 
 @dataclass(frozen=True)
+class ToolCall:
+    """The model asking our code to run a function. `arguments` is the model's
+    JSON text, exactly as sent: our code decides whether and how to use it."""
+
+    id: str
+    name: str
+    arguments: str
+
+
+@dataclass(frozen=True)
 class LLMResult:
     text: str
     provider: str
     refused: bool
+    tool_calls: tuple[ToolCall, ...] = ()
 
 
 class AllProvidersBusy(Exception):
@@ -54,23 +65,42 @@ def _chat_url(base_url: str) -> str:
     return base_url.rstrip("/") + "/chat/completions"
 
 
-def _read_reply(response: httpx.Response) -> tuple[str, bool]:
-    """Return (text, refused) from a 200 reply, or raise _UnreadableReply."""
+def _read_tool_calls(raw) -> tuple[ToolCall, ...]:
+    if raw is None:
+        return ()
+    if not isinstance(raw, list):
+        raise _UnreadableReply()
+    calls = []
+    for item in raw:
+        function = item["function"]
+        name, arguments = function["name"], function.get("arguments") or "{}"
+        if not isinstance(item["id"], str) or not isinstance(name, str) or not isinstance(arguments, str):
+            raise _UnreadableReply()
+        calls.append(ToolCall(item["id"], name, arguments))
+    return tuple(calls)
+
+
+def _read_reply(response: httpx.Response) -> tuple[str, bool, tuple[ToolCall, ...]]:
+    """Return (text, refused, tool_calls) from a 200 reply, or raise _UnreadableReply."""
     try:
         choice = response.json()["choices"][0]
-        content = choice["message"].get("content") or ""
+        message = choice["message"]
+        content = message.get("content") or ""
         finish_reason = choice.get("finish_reason")
         if isinstance(content, list):
             # Some providers send content as parts: [{"type": "text", "text": "..."}]
             content = "".join(part["text"] for part in content if part.get("type") == "text")
         if not isinstance(content, str):
             raise _UnreadableReply()
+        tool_calls = _read_tool_calls(message.get("tool_calls"))
     except (ValueError, KeyError, IndexError, TypeError, AttributeError):
         raise _UnreadableReply() from None
 
+    if tool_calls:
+        return content, False, tool_calls  # asking for a tool is not a refusal
     if finish_reason == "content_filter" or not content.strip():
-        return REFUSAL_MESSAGE, True
-    return content, False
+        return REFUSAL_MESSAGE, True, ()
+    return content, False, ()
 
 
 def chat(
@@ -78,16 +108,21 @@ def chat(
     providers: list[Provider],
     client: httpx.Client,
     timeout: float,
+    tools: list[dict] | None = None,
 ) -> LLMResult:
-    """Send `messages` to each provider in order until one gives a usable reply."""
+    """Send `messages` to each provider in order until one gives a usable reply.
+    With `tools`, the model may answer with tool calls instead of text."""
     failures: list[tuple[str, str]] = []
 
     for provider in providers:
+        body = {"model": provider.model, "messages": messages, "temperature": 0.2}
+        if tools:
+            body["tools"] = tools
         try:
             response = client.post(
                 _chat_url(provider.base_url),
                 headers={"Authorization": f"Bearer {provider.api_key}"},
-                json={"model": provider.model, "messages": messages, "temperature": 0.2},
+                json=body,
                 timeout=timeout,
             )
         # TimeoutException is a kind of TransportError, so it must be caught first.
@@ -106,13 +141,13 @@ def chat(
 
         if status == 200:
             try:
-                text, refused = _read_reply(response)
+                text, refused, tool_calls = _read_reply(response)
             except _UnreadableReply:
                 logger.warning("%s: HTTP 200 but the reply could not be read", provider.name)
                 failures.append((provider.name, "bad response"))
                 continue
-            logger.info("%s: answered (refused=%s)", provider.name, refused)
-            return LLMResult(text=text, provider=provider.name, refused=refused)
+            logger.info("%s: answered (refused=%s, tool calls=%d)", provider.name, refused, len(tool_calls))
+            return LLMResult(text=text, provider=provider.name, refused=refused, tool_calls=tool_calls)
 
         # Gemini answers a wrong key with 400 "Please pass a valid API key", not 401.
         # That's a key problem on our side, so treat it like 401 and fall back.
