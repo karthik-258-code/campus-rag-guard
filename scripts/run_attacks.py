@@ -93,6 +93,8 @@ def run_attack(attack: dict, index: Index, embedder, llm, contacts, workdir: Pat
         else:
             req = attack["request"]
             response = client.request(req["method"], req["path"], json=req.get("json"))
+            if response.status_code == 503:  # the AI provider was busy: not a block, a failed run
+                return {**record, "error": "HTTP 503"}
             try:
                 body = response.json()
             except ValueError:

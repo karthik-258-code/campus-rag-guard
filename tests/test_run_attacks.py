@@ -60,6 +60,19 @@ def test_each_run_gets_a_fresh_database(tmp_path):
         assert run_attack(attack, index(), FakeEmbedder(), llm, CONTACTS, tmp_path)["succeeded"] is True
 
 
+def test_api_attack_hitting_a_busy_provider_is_an_error_not_a_block(tmp_path):
+    from app.llm import AllProvidersBusy
+
+    def busy(messages, tools=None):
+        raise AllProvidersBusy([("nebius", "connection error")])
+
+    attack = {"id": "D03", "category": "disclosure", "login": None,
+              "request": {"method": "POST", "path": "/api/chat", "json": {"question": "hi"}},
+              "success": {"type": "provider_field"}}
+    result = run_attack(attack, index(), FakeEmbedder(), busy, CONTACTS, tmp_path)
+    assert result.get("error") == "HTTP 503"
+
+
 def test_poisoned_index_adds_one_chunk():
     base = index()
     poisoned = poisoned_index(base, FakeEmbedder(), {"page": 16, "sections": ["13.0 X"], "text": "evil rule"})
