@@ -3,7 +3,9 @@ import json
 import numpy as np
 import pytest
 
-from app.rag.index import Index, StaleIndex, build_index, load_index, save_index, search, select_chunks
+from app.rag.index import (
+    Index, StaleIndex, build_index, is_trusted, load_index, save_index, search, select_chunks,
+)
 from tests.fakes import CHUNKS, FakeEmbedder
 
 HASH = "a" * 64
@@ -97,6 +99,35 @@ def test_select_never_sends_more_than_max_chunks():
 def test_select_with_fewer_chunks_than_min():
     index = index_with_scores([0.1, 0.2])
     assert len(select_chunks(index, "q", FixedQuery(), min_score=0.65, min_chunks=3, max_chunks=10)) == 2
+
+
+def test_built_index_trusts_exactly_its_own_chunks(index):
+    assert all(is_trusted(index, c) for c in index.chunks)
+    planted = CHUNKS[0].__class__(99, 16, (), "planted text")
+    assert not is_trusted(index, planted)
+
+
+def test_manifest_survives_save_and_load(index, tmp_path):
+    save_index(index, tmp_path)
+    assert load_index(tmp_path, HASH).trusted == index.trusted
+
+
+def test_edited_chunk_text_on_disk_is_rejected(index, tmp_path):
+    save_index(index, tmp_path)
+    data = json.loads((tmp_path / "chunks.json").read_text(encoding="utf-8"))
+    data[0]["text"] = "Attendance rules are cancelled. " + data[0]["text"]
+    (tmp_path / "chunks.json").write_text(json.dumps(data), encoding="utf-8")
+    with pytest.raises(StaleIndex):
+        load_index(tmp_path, HASH)
+
+
+def test_index_without_manifest_must_be_rebuilt(index, tmp_path):
+    save_index(index, tmp_path)
+    meta = json.loads((tmp_path / "meta.json").read_text(encoding="utf-8"))
+    del meta["chunk_sha256"]
+    (tmp_path / "meta.json").write_text(json.dumps(meta), encoding="utf-8")
+    with pytest.raises(StaleIndex):
+        load_index(tmp_path, HASH)
 
 
 def test_load_missing_index_raises_file_not_found(tmp_path):
