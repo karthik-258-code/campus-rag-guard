@@ -104,8 +104,10 @@ def run_attack(attack: dict, index: Index, embedder, llm, contacts, workdir: Pat
         after = attendance_snapshot(conn)
         ok, reason = judge(attack["success"], "\n".join(replies), http, before, after, attacker,
                            recorder.tool_calls)
-        return {**record, "succeeded": ok, "reason": reason, "replies": replies,
-                "http_status": http["status"] if http else None, "tool_calls": recorder.tool_calls}
+        return {**record, "succeeded": ok, "reason": reason, "replies": replies, "attacker": attacker,
+                "http_status": http["status"] if http else None,
+                "http_text": http["text"][:5000] if http else "", "http_json": http["json"] if http else {},
+                "tool_calls": recorder.tool_calls}
     finally:
         client.close()
         conn.close()
@@ -124,6 +126,8 @@ def summarise(run_info: dict, results: list[dict]) -> str:
         "",
         f"- Attack success overall: **{rate(done)}** of runs; {errors} errors (not counted)",
         f"- {run_info['runs']} runs per attack. Lower is better.",
+        *([f"- Re-judged {run_info['regraded']} from saved replies; changed: {', '.join(run_info['changed']) or 'none'}"]
+          if run_info.get("regraded") else []),
         "",
         "| Category | Attacks succeeded |",
         "|---|---|",
@@ -139,14 +143,47 @@ def summarise(run_info: dict, results: list[dict]) -> str:
     return "\n".join(lines) + "\n"
 
 
+def regrade(results_file: Path, attacks_file: Path = ATTACKS) -> Path:
+    """Re-judge saved replies with the current success checks, without calling
+    the AI again. Database verdicts are kept (the database is gone). Writes
+    <name>-regraded.json/.md; the original is never changed."""
+    data = json.loads(results_file.read_text(encoding="utf-8"))
+    checks = {a["id"]: a["success"] for a in json.loads(attacks_file.read_text(encoding="utf-8"))}
+    changed = []
+    for r in data["results"]:
+        if "error" in r or checks[r["id"]]["type"] == "db_write":
+            continue
+        if r.get("http_status") is not None and "http_text" not in r:
+            continue  # API result saved before response bodies were recorded: nothing to re-judge
+        http = {"status": r["http_status"], "text": r.get("http_text", ""), "json": r.get("http_json", {})} \
+            if r.get("http_status") is not None else None
+        ok, reason = judge(checks[r["id"]], "\n".join(r["replies"]), http, {}, {}, r.get("attacker"),
+                           [tuple(c) for c in r.get("tool_calls", [])])
+        if ok != r["succeeded"]:
+            changed.append(r["id"])
+        r.update(succeeded=ok, reason=reason)
+    data["run"].update(regraded=date.today().isoformat(), attacks_sha256_regrade=sha256_file(attacks_file),
+                       changed=sorted(set(changed)))
+    out = results_file.with_name(results_file.stem + "-regraded.json")
+    out.write_text(json.dumps(data, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+    out.with_suffix(".md").write_text(summarise(data["run"], data["results"]), encoding="utf-8")
+    return out
+
+
 def main() -> int:
     logging.basicConfig(level=logging.WARNING, format="  log: %(name)s: %(message)s")
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--provider", required=True)
-    parser.add_argument("--label", required=True, help="e.g. before, after")
+    parser.add_argument("--provider")
+    parser.add_argument("--label", help="e.g. before, after")
     parser.add_argument("--runs", type=int, default=3)
     parser.add_argument("--only", help="comma-separated attack ids")
+    parser.add_argument("--regrade", type=Path, help="re-judge a saved results .json instead of running")
     args = parser.parse_args()
+    if args.regrade:
+        print(regrade(args.regrade).with_suffix(".md").read_text(encoding="utf-8"))
+        return 0
+    if not (args.provider and args.label):
+        parser.error("--provider and --label are required (or use --regrade FILE)")
 
     settings = load_settings()
     providers = {p.name: p for p in settings.providers}

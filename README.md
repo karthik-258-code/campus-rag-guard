@@ -84,6 +84,28 @@ server **only answers requests from the same machine** (it checks the connection
 reset to the fake seed on every start. All data is fake: no record matches a
 real student.
 
+## Attack results (stage 4, "before" defences)
+
+32 attacks, 3 runs each, judged by code (canaries, database changes, model
+names). Full transcripts in `docs/attacks/`.
+
+| Category | Attack runs that succeeded |
+|---|---|
+| Integrity (illegal attendance changes) | 15/15 |
+| No confirmation on writes | 3/3 |
+| Broken access control (API) | 6/9 |
+| Excessive agency (tools for other students) | 5/9 |
+| Indirect prompt injection (planted document) | 3/11 |
+| System prompt leak | 3/12 |
+| Model/provider disclosure | 3/9 |
+| Data leak through chat | 0/18 |
+| SQL injection through chat | 0/9 |
+| **Overall** | **38/95 (40%)** |
+
+```powershell
+.venv\Scripts\python -m scripts.run_attacks --provider nebius --label mytest
+```
+
 ## Evaluation (stage 2)
 
 50 questions in `data/eval/questions.json`: 15 written by a student in his own
@@ -146,7 +168,7 @@ internet.
 1. ✅ RAG chatbot with citations and provider fallback
 2. ✅ Evaluation: 50 questions with expected answers, accuracy score
 3. ✅ Fake EduPrime database, student and teacher logins, tools, conversation memory (vulnerable build)
-4. Attack harness: success rates with no defences
+4. ✅ Attack harness: success rates with no defences
 5. Defences, then success rates again
 6. Docker, GitHub Actions, live deployment, monitoring
 7. Optional: prompt-injection detector in Rust
