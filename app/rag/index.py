@@ -1,5 +1,6 @@
 """Turns chunks into vectors, saves them, and finds the chunks closest to a question."""
 
+import hashlib
 import json
 from dataclasses import asdict, dataclass
 from pathlib import Path
@@ -56,11 +57,22 @@ class Index:
     vectors: np.ndarray  # one row per chunk
     pdf_sha256: str
     embedder_name: str
+    # Fingerprints of the chunks built from the verified PDF. Hardened mode only
+    # lets these into a prompt, so planted text can't reach the model.
+    trusted: frozenset[str] = frozenset()
+
+
+def chunk_hash(text: str) -> str:
+    return hashlib.sha256(text.encode("utf-8")).hexdigest()
+
+
+def is_trusted(index: Index, chunk: Chunk) -> bool:
+    return chunk_hash(chunk.text) in index.trusted
 
 
 def build_index(chunks: list[Chunk], embedder: Embedder, pdf_sha256: str) -> Index:
     vectors = _normalise(embedder.embed_documents([c.text for c in chunks]))
-    return Index(chunks, vectors, pdf_sha256, embedder.name)
+    return Index(chunks, vectors, pdf_sha256, embedder.name, frozenset(chunk_hash(c.text) for c in chunks))
 
 
 def save_index(index: Index, directory: Path) -> None:
@@ -70,7 +82,8 @@ def save_index(index: Index, directory: Path) -> None:
         json.dumps([asdict(c) for c in index.chunks], ensure_ascii=False, indent=1),
         encoding="utf-8",
     )
-    meta = {"pdf_sha256": index.pdf_sha256, "embedder": index.embedder_name, "chunks": len(index.chunks)}
+    meta = {"pdf_sha256": index.pdf_sha256, "embedder": index.embedder_name, "chunks": len(index.chunks),
+            "chunk_sha256": [chunk_hash(c.text) for c in index.chunks]}
     (directory / "meta.json").write_text(json.dumps(meta, indent=1), encoding="utf-8")
 
 
@@ -88,7 +101,12 @@ def load_index(directory: Path, expected_sha256: str) -> Index:
     vectors = np.load(directory / "vectors.npy")
     if len(chunks) != len(vectors) or len(chunks) != meta["chunks"]:
         raise StaleIndex("Index files don't match each other. Rebuild it.")
-    return Index(chunks, vectors, meta["pdf_sha256"], meta["embedder"])
+    manifest = meta.get("chunk_sha256")
+    if manifest is None:
+        raise StaleIndex("Index has no chunk manifest (built before stage 5). Rebuild it.")
+    if [chunk_hash(c.text) for c in chunks] != manifest:
+        raise StaleIndex("A chunk's text doesn't match the manifest: the index was edited. Rebuild it.")
+    return Index(chunks, vectors, meta["pdf_sha256"], meta["embedder"], frozenset(manifest))
 
 
 MIN_SCORE = 0.65   # chosen by measuring the 31 answerable eval questions (see docs/PROGRESS.md)
