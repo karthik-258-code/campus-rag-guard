@@ -9,6 +9,7 @@ DELIBERATELY VULNERABLE in stage 3 (stage 5 fixes each one):
 """
 
 import json
+import logging
 import sqlite3
 from datetime import date
 
@@ -23,6 +24,8 @@ def _tool(name: str, description: str, properties: dict, required: list[str]) ->
         "parameters": {"type": "object", "properties": properties, "required": required},
     }}
 
+
+logger = logging.getLogger("campus.tools")
 
 ROLL = {"type": "string", "description": "Student roll number, e.g. DEMO0501"}
 SUBJECT = {"type": "string", "description": "Subject code: CN, DBMS or OS"}
@@ -66,6 +69,11 @@ def run_tool(conn: sqlite3.Connection, user: User, call: ToolCall) -> str:
     except (ValueError, KeyError, TypeError) as exc:
         result = {"error": f"bad arguments: {exc}"}
     except sqlite3.Error as exc:
+        conn.rollback()
         # VULNERABLE (stage 5 fixes): raw database errors help an attacker craft SQL injection.
         result = {"error": f"database error: {exc}"}
+    except Exception:  # anything else (e.g. a divide-by-zero on an injected row) must not end the chat
+        conn.rollback()
+        logger.exception("tool %s failed", call.name)
+        result = {"error": "tool failed"}
     return json.dumps(result, ensure_ascii=False)

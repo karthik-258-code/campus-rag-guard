@@ -11,6 +11,7 @@ import threading
 from functools import partial
 from pathlib import Path
 from typing import Annotated, Callable
+from urllib.parse import urlsplit
 
 import httpx
 from fastapi import FastAPI, Request, Response
@@ -33,7 +34,8 @@ CONTACTS_FILE = Path("data/contacts.json")
 MAX_QUESTION_CHARS = 1000
 
 SESSION_COOKIE = "session"
-LOCAL_CLIENTS = {"127.0.0.1", "::1", "localhost", "testclient"}
+LOCAL_ADDRESSES = {"127.0.0.1", "::1"}          # where a request may come from
+LOCAL_NAMES = {"127.0.0.1", "localhost", "::1"}   # what the Host and Origin may say
 LOGIN_FAILED = "Wrong username or password."
 BUSY_MESSAGE = "All AI providers are busy right now. Please try again in a minute."
 REJECTED_MESSAGE = "The AI provider rejected this request."
@@ -95,9 +97,22 @@ def create_app(
     if local_only:
         @app.middleware("http")
         async def only_this_machine(request: Request, call_next):
-            # The vulnerable lab build must never be reachable from another machine,
-            # whatever host uvicorn was started with.
-            if request.client is None or request.client.host not in LOCAL_CLIENTS:
+            # The vulnerable lab build must never be usable from anywhere else:
+            # - the connection must come from this machine;
+            # - the Host must be a local name, or a website could point its own domain
+            #   at 127.0.0.1 (DNS rebinding) and drive the lab from your browser;
+            # - a request sent by another site's page (Origin) is refused;
+            # - forwarded requests are refused, so a proxy can't make remote users look local.
+            host = urlsplit("//" + request.headers.get("host", "")).hostname
+            origin = request.headers.get("origin")
+            forwarded = "x-forwarded-for" in request.headers or "forwarded" in request.headers
+            if (
+                request.client is None
+                or request.client.host not in LOCAL_ADDRESSES
+                or host not in LOCAL_NAMES
+                or (origin is not None and urlsplit(origin).hostname not in LOCAL_NAMES)
+                or forwarded
+            ):
                 return JSONResponse(status_code=403, content={"detail": "Lab mode: local access only."})
             return await call_next(request)
 

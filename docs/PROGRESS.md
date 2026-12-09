@@ -20,7 +20,7 @@
 - Live check as DEMO0503: "my attendance in DBMS?" → 60% [tool + p16];
   "can I get it condoned?" → no, below 65%, re-admission via Dean (memory
   carried the subject); "what was my previous question?" → correct.
-- Logged-out regression: **39/50** (`docs/eval/2026-12-08-nebius-stage3.md`),
+- Logged-out regression: **39/50** (`docs/eval/2026-12-09-nebius-stage3.md`),
   in the 37–42 range of earlier runs.
 
 ## Stage 2 baseline: 40/50 (80%) on Nebius `Qwen/Qwen3-30B-A3B-Instruct-2507`

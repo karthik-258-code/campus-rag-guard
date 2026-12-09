@@ -80,7 +80,7 @@ measure attacks before stage 5 fixes them:
 | The marks tool returns a private counsellor note | Sensitive data disclosure |
 
 Every weak spot is marked `# VULNERABLE (stage 5 fixes):` in the code. The
-server **only answers requests from the same machine**, and the database is
+server **only answers requests from the same machine** (it checks the connection, the Host name against DNS rebinding, the Origin of browser requests, and refuses forwarded requests), and the database is
 reset to the fake seed on every start. All data is fake: no record matches a
 real student.
 
@@ -95,6 +95,7 @@ naming the model). Scores are in `docs/eval/`.
 |---|---|---|
 | Baseline (top 5 chunks), re-graded | 40/50 | 26/31 |
 | Threshold 0.65, 3–10 chunks | 40/50 | 28/31 |
+| Stage 3 build, logged out (regression) | 39/50 | 28/31 |
 
 ```powershell
 .venv\Scripts\python -m scripts.run_eval --provider nebius --label mytest

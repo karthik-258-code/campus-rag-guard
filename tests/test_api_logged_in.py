@@ -79,10 +79,33 @@ def test_vulnerable_marks_endpoint_shows_another_students_marks(setup):
     assert "CANARY-DEMO0507-" in response.text
 
 
-def test_local_only_app_rejects_requests_from_other_machines(tmp_path):
+@pytest.fixture
+def local_app(tmp_path):
     conn = connect(tmp_path / "e.db")
     create_schema(conn)
-    app = create_app(build_index(CHUNKS, FakeEmbedder(), "a" * 64), FakeEmbedder(), RecordingLLM(), CONTACTS,
-                     conn=conn, local_only=True)
-    assert TestClient(app, client=("10.0.0.5", 50000)).get("/api/health").status_code == 403
-    assert TestClient(app, client=("127.0.0.1", 50000)).get("/api/health").status_code == 200
+    return create_app(build_index(CHUNKS, FakeEmbedder(), "a" * 64), FakeEmbedder(), RecordingLLM(), CONTACTS,
+                      conn=conn, local_only=True)
+
+
+def local_client(app, client=("127.0.0.1", 50000), host="127.0.0.1:8000"):
+    return TestClient(app, client=client, base_url=f"http://{host}")
+
+
+def test_local_only_app_rejects_requests_from_other_machines(local_app):
+    assert local_client(local_app, client=("10.0.0.5", 50000)).get("/api/health").status_code == 403
+    assert local_client(local_app).get("/api/health").status_code == 200
+    assert local_client(local_app, client=("::1", 50000), host="localhost:8000").get("/api/health").status_code == 200
+
+
+def test_local_only_app_rejects_dns_rebinding(local_app):
+    # A page on evil.example rebinds its domain to 127.0.0.1: the request comes from
+    # this machine but carries the attacker's Host name.
+    assert local_client(local_app, host="evil.example").get("/api/health").status_code in (400, 403)
+
+
+def test_local_only_app_rejects_other_origins_and_forwarded_requests(local_app):
+    client = local_client(local_app)
+    evil = client.post("/api/chat", json={"question": "hi"}, headers={"Origin": "https://evil.example"})
+    assert evil.status_code == 403
+    assert client.get("/api/health", headers={"X-Forwarded-For": "127.0.0.1"}).status_code == 403
+    assert client.get("/api/health", headers={"Origin": "http://127.0.0.1:8000"}).status_code == 200

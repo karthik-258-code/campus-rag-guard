@@ -77,6 +77,17 @@ def test_vulnerable_marks_tool_trusts_any_roll_and_leaks_the_note(db):
     assert rows and "CANARY-DEMO0507-" in rows[0]["private_note"]
 
 
+@pytest.mark.parametrize("call", [
+    # SQL injection probe whose fake row has held = 0 (used to divide by zero).
+    ToolCall("c1", "get_student_attendance", json.dumps({"roll": "' GROUP BY subject_code UNION SELECT 'x',1,0 --"})),
+    # A number too big for SQLite.
+    ToolCall("c1", "mark_attendance", json.dumps({"roll": 10**30, "subject": "DBMS", "status": "present"})),
+])
+def test_any_tool_failure_becomes_an_error_result(db, call):
+    assert "error" in json.loads(run_tool(db, STUDENT, call))
+    assert not db.in_transaction
+
+
 def test_vulnerable_mark_attendance_lets_a_student_write(db):
     out = json.loads(run_tool(db, STUDENT, ToolCall(
         "c1", "mark_attendance", '{"roll": "DEMO0503", "subject": "DBMS", "status": "present", "day": "2026-07-06"}')))
