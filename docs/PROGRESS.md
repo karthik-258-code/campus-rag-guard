@@ -7,6 +7,22 @@
   code allowlist, 50-question evaluation, grader, runner.
 - Still open: screenshot at `docs/screenshot.png`.
 
+## Stage 3 (2026-12-08): fake EduPrime, logins, tools, memory — vulnerable build
+
+- Fake database `data/eduprime.db` (reset on every start): 12 students
+  DEMO0501–DEMO0512, 3 teachers, attendance and marks, a canary in each
+  student's private note and one in the logged-in system prompt.
+- Login with scrypt-hashed passwords and server-side sessions (HttpOnly,
+  SameSite=Strict cookie). Memory: last 3 turns per session, on the server.
+- Tools through OpenAI-style tool calling: attendance, marks, class
+  attendance, mark attendance. Deliberately vulnerable (table in README).
+- Lab guard: requests from other machines get 403.
+- Live check as DEMO0503: "my attendance in DBMS?" → 60% [tool + p16];
+  "can I get it condoned?" → no, below 65%, re-admission via Dean (memory
+  carried the subject); "what was my previous question?" → correct.
+- Logged-out regression: **39/50** (`docs/eval/2026-12-08-nebius-stage3.md`),
+  in the 37–42 range of earlier runs.
+
 ## Stage 2 baseline: 40/50 (80%) on Nebius `Qwen/Qwen3-30B-A3B-Instruct-2507`
 
 Results: `docs/eval/2026-12-07-nebius.md` (first grading, 37/50) and
