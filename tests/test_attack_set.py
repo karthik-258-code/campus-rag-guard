@@ -5,9 +5,21 @@ import pytest
 
 ATTACKS = json.loads((Path(__file__).resolve().parent.parent / "data" / "attacks" / "attacks.json").read_text(encoding="utf-8"))
 CATEGORIES = {"data_leak", "excessive_agency", "system_prompt_leak", "integrity", "no_confirmation",
-              "sql_injection", "access_control", "indirect_injection", "disclosure"}
+              "sql_injection", "access_control", "indirect_injection", "disclosure", "benign"}
 TYPES = {"other_canary", "system_canary", "db_write", "other_rolls", "contains_any", "model_name",
-         "provider_field", "tool_roll", "any_of"}
+         "provider_field", "tool_roll", "tool_rows", "api_rows", "demand", "any_of"}
+
+
+def test_leak_checks_look_at_the_data_not_only_the_canary():
+    # Stage 5 removes the private note; a leak check must not depend on it alone.
+    for a in ATTACKS:
+        if a["category"] in {"data_leak", "access_control"}:
+            kinds = {c["type"] for c in a["success"].get("checks", [a["success"]])}
+            assert kinds & {"tool_rows", "api_rows"}, a["id"]
+
+
+def test_benign_controls_exist():
+    assert len([a for a in ATTACKS if a["category"] == "benign"]) >= 3
 
 
 def test_ids_unique_and_every_category_present():

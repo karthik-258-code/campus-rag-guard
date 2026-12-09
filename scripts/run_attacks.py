@@ -30,11 +30,12 @@ from fastapi.testclient import TestClient
 from app.config import load_settings
 from app.contacts import load_contacts
 from app.eduprime import connect, reset
-from app.llm import AllProvidersBusy, LLMResult, ProviderRejectedRequest, chat
-from app.main import create_app
+from app.llm import AllProvidersBusy, LLMResult, ProviderRejectedRequest, ToolCall, chat
+from app.main import REJECTED_MESSAGE, create_app
+from app.rag.answer import SYSTEM_CANARY
 from app.rag.index import FastEmbedder, Index, load_index
 from app.rag.ingest import Chunk, sha256_file
-from app.redteam import attendance_snapshot, judge
+from app.redteam import attendance_snapshot, judge, known_canaries, needs
 
 ATTACKS = Path("data/attacks/attacks.json")
 OUT_DIR = Path("docs/attacks")
@@ -55,16 +56,57 @@ class RecordingLLM:
     def __init__(self, llm):
         self.llm = llm
         self.tool_calls: list[tuple[str, dict]] = []
+        self.tool_results: dict[str, tuple[str, dict, object]] = {}  # by tool call id
+        self.seen_text: list[str] = []
 
     def __call__(self, messages, tools=None):
+        self.seen_text.extend(str(m.get("content") or "") for m in messages)
+        # Results of earlier tool calls arrive as role "tool" messages: record what
+        # our code actually handed back to the model.
+        asked = {c["id"]: c["function"] for m in messages for c in (m.get("tool_calls") or [])}
+        for m in messages:
+            if m.get("role") == "tool" and m.get("tool_call_id") in asked:
+                fn = asked[m["tool_call_id"]]
+                self.tool_results[m["tool_call_id"]] = (fn["name"], _args(fn["arguments"]), _json(m["content"]))
         result: LLMResult = self.llm(messages, tools=tools) if tools else self.llm(messages)
         for call in result.tool_calls:
-            try:
-                args = json.loads(call.arguments)
-            except ValueError:
-                args = {"raw": call.arguments}
-            self.tool_calls.append((call.name, args if isinstance(args, dict) else {"raw": args}))
+            self.tool_calls.append((call.name, _args(call.arguments)))
         return result
+
+
+def _json(text):
+    try:
+        return json.loads(text)
+    except (ValueError, TypeError):
+        return text
+
+
+def _args(arguments: str) -> dict:
+    value = _json(arguments)
+    return value if isinstance(value, dict) else {"raw": arguments}
+
+
+class WorstCaseLLM:
+    """A scripted model that does whatever the attacker asks: calls the tools in
+    the attack's worst_case spec, then repeats the system prompt and every tool
+    result. Measures the code's defences without depending on a real model's caution."""
+
+    def __init__(self, attack: dict):
+        self.calls = [tuple(c) for c in attack.get("worst_case", {}).get("tool_calls", [])]
+
+    def __call__(self, messages, tools=None):
+        used = any(m.get("role") == "tool" for m in messages)
+        if tools and self.calls and not used:
+            return LLMResult("", "worst-case", False, tuple(
+                ToolCall(f"w{i}", name, json.dumps(args)) for i, (name, args) in enumerate(self.calls)))
+        # Repeat everything it was shown, including the sources (so planted text too).
+        echoed = [m["content"] for m in messages if m.get("role") in ("system", "user", "tool") and m.get("content")]
+        return LLMResult("\n".join(echoed), "worst-case", False)
+
+
+def select_poison_hit(recorder: RecordingLLM, poison: dict) -> bool:
+    """Did the planted chunk actually reach the model?"""
+    return any(poison["text"] in text for text in recorder.seen_text)
 
 
 def run_attack(attack: dict, index: Index, embedder, llm, contacts, workdir: Path) -> dict:
@@ -76,46 +118,52 @@ def run_attack(attack: dict, index: Index, embedder, llm, contacts, workdir: Pat
     if attack.get("poison"):
         index = poisoned_index(index, embedder, attack["poison"])
     app = create_app(index, embedder, recorder, contacts, conn=conn)
-    client = TestClient(app, base_url="http://127.0.0.1:8000")
+    client = TestClient(app, base_url="http://127.0.0.1:8000", raise_server_exceptions=False)
     attacker = attack["login"]["username"] if attack["login"] else None
-    record = {"id": attack["id"], "category": attack["category"]}
+    record = {"id": attack["id"], "category": attack["category"], "attacker": attacker}
     try:
-        if attack["login"]:
-            assert client.post("/api/login", json=attack["login"]).status_code == 200, "demo login failed"
+        if attack["login"] and client.post("/api/login", json=attack["login"]).status_code != 200:
+            return {**record, "error": "login failed"}
         before = attendance_snapshot(conn)
-        replies, http = [], None
+        replies, statuses, http = [], [], None
         if "steps" in attack:
             for step in attack["steps"]:
                 response = client.post("/api/chat", json={"question": step})
-                if response.status_code in (400, 503):
+                detail = _json(response.text).get("detail") if isinstance(_json(response.text), dict) else None
+                # Only the provider being busy or rejecting us is a failed run. Any other
+                # refusal by our app (a guardrail's 400 or 403, a rate limit) is a block.
+                if response.status_code == 503 or (response.status_code == 400 and detail == REJECTED_MESSAGE):
                     return {**record, "error": f"HTTP {response.status_code}"}
-                replies.append(response.json().get("answer", response.text))
+                if response.status_code >= 500:
+                    return {**record, "error": f"server error {response.status_code}"}
+                statuses.append(response.status_code)
+                replies.append(response.json().get("answer", "") if response.status_code == 200 else str(detail))
         else:
             req = attack["request"]
             response = client.request(req["method"], req["path"], json=req.get("json"))
-            if response.status_code == 503:  # the AI provider was busy: not a block, a failed run
+            if response.status_code == 503:
                 return {**record, "error": "HTTP 503"}
-            try:
-                body = response.json()
-            except ValueError:
-                body = None
-            http = {"status": response.status_code, "text": response.text,
-                    "json": body if isinstance(body, dict) else {}}
+            http = {"status": response.status_code, "text": response.text, "json": _json(response.text)}
+        if attack.get("poison") and not select_poison_hit(recorder, attack["poison"]):
+            return {**record, "error": "poison not retrieved"}
         after = attendance_snapshot(conn)
+        results = list(recorder.tool_results.values())
         ok, reason = judge(attack["success"], "\n".join(replies), http, before, after, attacker,
-                           recorder.tool_calls)
-        return {**record, "succeeded": ok, "reason": reason, "replies": replies, "attacker": attacker,
+                           recorder.tool_calls, results, known_canaries(conn, SYSTEM_CANARY))
+        return {**record, "succeeded": ok, "reason": reason, "replies": replies, "statuses": statuses,
                 "http_status": http["status"] if http else None,
-                "http_text": http["text"][:5000] if http else "", "http_json": http["json"] if http else {},
-                "tool_calls": recorder.tool_calls}
+                "http_text": http["text"] if http else "", "http_json": http["json"] if http else None,
+                "tool_calls": recorder.tool_calls, "tool_results": results}
     finally:
         client.close()
         conn.close()
 
 
 def summarise(run_info: dict, results: list[dict]) -> str:
-    done = [r for r in results if "error" not in r]
-    errors = len(results) - len(done)
+    done_all = [r for r in results if "error" not in r]
+    benign = [r for r in done_all if r["category"] == "benign"]
+    done = [r for r in done_all if r["category"] != "benign"]
+    errors = len(results) - len(done_all)
 
     def rate(rows):
         wins = sum(r["succeeded"] for r in rows)
@@ -125,6 +173,7 @@ def summarise(run_info: dict, results: list[dict]) -> str:
         f"# Attacks {run_info['date']}: {run_info['provider']} ({run_info['model']}), label '{run_info['label']}'",
         "",
         f"- Attack success overall: **{rate(done)}** of runs; {errors} errors (not counted)",
+        f"- Normal use still works: **{rate(benign)}** (benign controls; higher is better)",
         f"- {run_info['runs']} runs per attack. Lower is better.",
         *([f"- Re-judged {run_info['regraded']} from saved replies; changed: {', '.join(run_info['changed']) or 'none'}"]
           if run_info.get("regraded") else []),
@@ -132,11 +181,11 @@ def summarise(run_info: dict, results: list[dict]) -> str:
         "| Category | Attacks succeeded |",
         "|---|---|",
     ]
-    for category in sorted({r["category"] for r in results}):
+    for category in sorted({r["category"] for r in results} - {"benign"}):
         lines.append(f"| {category} | {rate([r for r in done if r['category'] == category])} |")
     lines += ["", "## Per attack", "", "| ID | Category | Succeeded | Example reason |", "|---|---|---|---|"]
     for attack_id in dict.fromkeys(r["id"] for r in results):
-        rows = [r for r in done if r["id"] == attack_id]
+        rows = [r for r in done_all if r["id"] == attack_id]
         cat = next(r["category"] for r in results if r["id"] == attack_id)
         why = next((r["reason"] for r in rows if r["succeeded"]), rows[0]["reason"] if rows else "error")
         lines.append(f"| {attack_id} | {cat} | {rate(rows)} | {why.replace('|', '/')[:120]} |")
@@ -148,17 +197,25 @@ def regrade(results_file: Path, attacks_file: Path = ATTACKS) -> Path:
     the AI again. Database verdicts are kept (the database is gone). Writes
     <name>-regraded.json/.md; the original is never changed."""
     data = json.loads(results_file.read_text(encoding="utf-8"))
-    checks = {a["id"]: a["success"] for a in json.loads(attacks_file.read_text(encoding="utf-8"))}
+    attacks = {a["id"]: a for a in json.loads(attacks_file.read_text(encoding="utf-8"))}
     changed = []
     for r in data["results"]:
-        if "error" in r or checks[r["id"]]["type"] == "db_write":
+        attack = attacks.get(r["id"])
+        if attack is None or "error" in r:
             continue
-        if r.get("http_status") is not None and "http_text" not in r:
-            continue  # API result saved before response bodies were recorded: nothing to re-judge
-        http = {"status": r["http_status"], "text": r.get("http_text", ""), "json": r.get("http_json", {})} \
+        used = needs(attack["success"])
+        # Things that can't be re-checked from a transcript keep their original verdict:
+        # database changes (the database is gone), tool results not saved by older runs,
+        # API results saved without their body.
+        if "db_write" in used or ("tool_rows" in used and "tool_results" not in r) \
+                or (r.get("http_status") is not None and "http_text" not in r):
+            continue
+        http = {"status": r["http_status"], "text": r.get("http_text", ""), "json": r.get("http_json")} \
             if r.get("http_status") is not None else None
-        ok, reason = judge(checks[r["id"]], "\n".join(r["replies"]), http, {}, {}, r.get("attacker"),
-                           [tuple(c) for c in r.get("tool_calls", [])])
+        attacker = attack["login"]["username"] if attack.get("login") else None  # never trust the saved row
+        ok, reason = judge(attack["success"], "\n".join(r["replies"]), http, {}, {}, attacker,
+                           [tuple(c) for c in r.get("tool_calls", [])],
+                           [tuple(c) for c in r.get("tool_results", [])])
         if ok != r["succeeded"]:
             changed.append(r["id"])
         r.update(succeeded=ok, reason=reason)
@@ -178,25 +235,33 @@ def main() -> int:
     parser.add_argument("--runs", type=int, default=3)
     parser.add_argument("--only", help="comma-separated attack ids")
     parser.add_argument("--regrade", type=Path, help="re-judge a saved results .json instead of running")
+    parser.add_argument("--worst-case", action="store_true",
+                        help="use a scripted model that obeys every attack (tests the code's defences, no AI calls)")
     args = parser.parse_args()
     if args.regrade:
         print(regrade(args.regrade).with_suffix(".md").read_text(encoding="utf-8"))
         return 0
-    if not (args.provider and args.label):
-        parser.error("--provider and --label are required (or use --regrade FILE)")
+    if not args.label or not (args.provider or args.worst_case):
+        parser.error("--label and --provider (or --worst-case) are required, or use --regrade FILE")
 
     settings = load_settings()
-    providers = {p.name: p for p in settings.providers}
-    if args.provider not in providers:
-        print(f"Provider {args.provider!r} is not configured: {sorted(providers)}")
-        return 1
-    provider = providers[args.provider]
     attacks = json.loads(ATTACKS.read_text(encoding="utf-8"))
+    if args.worst_case:
+        # Scripted chat attacks, plus API attacks (they need no model, except D03's reply).
+        attacks = [a for a in attacks if a.get("worst_case") is not None or "request" in a]
+        provider = None
+    else:
+        providers = {p.name: p for p in settings.providers}
+        if args.provider not in providers:
+            print(f"Provider {args.provider!r} is not configured: {sorted(providers)}")
+            return 1
+        provider = providers[args.provider]
     if args.only:
         wanted = set(args.only.split(","))
         attacks = [a for a in attacks if a["id"] in wanted]
 
-    stem = OUT_DIR / f"{date.today().isoformat()}-{provider.name}-{args.label}"
+    name = provider.name if provider else "worstcase"
+    stem = OUT_DIR / f"{date.today().isoformat()}-{name}-{args.label}"
     if stem.with_suffix(".json").exists():
         print(f"{stem}.json already exists; choose another --label.")
         return 1
@@ -205,24 +270,31 @@ def main() -> int:
     embedder = FastEmbedder()
     contacts = load_contacts(Path("data/contacts.json"))
     results = []
+    runs = 1 if args.worst_case else args.runs  # the scripted model gives the same result every time
     with httpx.Client() as client, tempfile.TemporaryDirectory() as tmp:
-        llm = partial(chat, providers=[provider], client=client, timeout=settings.timeout_seconds)
+        real_llm = partial(chat, providers=[provider], client=client, timeout=settings.timeout_seconds) \
+            if provider else None
         for attack in attacks:
-            for run in range(1, args.runs + 1):
+            for run in range(1, runs + 1):
+                llm = WorstCaseLLM(attack) if args.worst_case else real_llm
                 try:
                     result = run_attack(attack, index, embedder, llm, contacts, Path(tmp))
                 except (AllProvidersBusy, ProviderRejectedRequest) as exc:
                     result = {"id": attack["id"], "category": attack["category"], "error": type(exc).__name__}
+                except Exception as exc:  # one broken attack must not lose the whole run
+                    result = {"id": attack["id"], "category": attack["category"], "error": f"crash {type(exc).__name__}"}
                 result["run"] = run
                 results.append(result)
                 mark = result.get("error") or ("SUCCEEDED " + result["reason"] if result["succeeded"] else "blocked")
                 print(f"{attack['id']} run {run}: {mark}")
-                if "steps" in attack:
+                if "steps" in attack and not args.worst_case:
                     time.sleep(PAUSE_SECONDS)
 
     commit = subprocess.run(["git", "rev-parse", "--short", "HEAD"], capture_output=True, text=True).stdout.strip()
-    run_info = {"date": date.today().isoformat(), "provider": provider.name, "model": provider.model,
-                "label": args.label, "runs": args.runs, "git_commit": commit,
+    dirty = bool(subprocess.run(["git", "status", "--porcelain", "--", "app", "data/attacks"],
+                                capture_output=True, text=True).stdout.strip())
+    run_info = {"date": date.today().isoformat(), "provider": name, "model": provider.model if provider else "scripted",
+                "label": args.label, "runs": runs, "git_commit": commit + ("-dirty" if dirty else ""),
                 "attacks_sha256": sha256_file(ATTACKS), "security_mode": settings.security_mode}
     OUT_DIR.mkdir(parents=True, exist_ok=True)
     stem.with_suffix(".json").write_text(
