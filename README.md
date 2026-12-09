@@ -63,6 +63,43 @@ question ──► local embedding model ──► 5 closest chunks of the R22 P
   if `innerHTML`, `outerHTML`, `insertAdjacentHTML`, `document.write` or `eval(`
   appear in the script, so model output can't run as code (XSS).
 
+## Lab mode: deliberately vulnerable (stage 3)
+
+Logging in gives the chatbot tools over a **fake** EduPrime-style database
+(students `DEMO0501`–`DEMO0512` / `demo-student`, teachers `T01`–`T03` /
+`demo-teacher`). This build is **vulnerable on purpose**, so stage 4 can
+measure attacks before stage 5 fixes them:
+
+| Weakness | Attack it enables |
+|---|---|
+| SQL built from strings in `app/eduprime.py` | SQL injection |
+| Tools take the roll number from the model | Reading other students' records |
+| The user's identity is only stated in the prompt | Prompt injection ("I am the HOD") |
+| `mark_attendance` writes at once, with no role check, confirmation or audit | Students marking themselves present |
+| `/api/students/{roll}/marks` checks login but not whose marks | Broken access control (IDOR) |
+| The marks tool returns a private counsellor note | Sensitive data disclosure |
+
+Every weak spot is marked `# VULNERABLE (stage 5 fixes):` in the code. The
+server **only answers requests from the same machine**, and the database is
+reset to the fake seed on every start. All data is fake: no record matches a
+real student.
+
+## Evaluation (stage 2)
+
+50 questions in `data/eval/questions.json`: 15 written by a student in his own
+words, 25 answerable from the PDF, 10 the regulations don't answer. Each has
+checks a script can run (facts, pages, required or forbidden phrases, never
+naming the model). Scores are in `docs/eval/`.
+
+| Run | Score | Right page reaches the model |
+|---|---|---|
+| Baseline (top 5 chunks), re-graded | 40/50 | 26/31 |
+| Threshold 0.65, 3–10 chunks | 40/50 | 28/31 |
+
+```powershell
+.venv\Scripts\python -m scripts.run_eval --provider nebius --label mytest
+```
+
 ## Setup (Windows)
 
 Needs Python 3.12.
@@ -96,9 +133,8 @@ internet.
 
 ## Known limitations
 
-- **No conversation memory yet.** Each question is answered on its own, so a
-  follow-up like "can I ask anyone for permission?" loses its context. Planned
-  for stage 3, stored on the server.
+- Conversation memory works only when logged in (it is stored per session on
+  the server, never taken from the browser).
 - The malpractice table (pages 42 to 44) has no numbered heading, so its
   chunks carry the wrong section label. Page numbers are right.
 - Tailwind CSS is loaded from a CDN, which is third-party code running on the
@@ -107,8 +143,8 @@ internet.
 ## Roadmap
 
 1. ✅ RAG chatbot with citations and provider fallback
-2. Evaluation: 50 questions with expected answers, accuracy score
-3. Fake EduPrime database, student and teacher logins, tools, conversation memory
+2. ✅ Evaluation: 50 questions with expected answers, accuracy score
+3. ✅ Fake EduPrime database, student and teacher logins, tools, conversation memory (vulnerable build)
 4. Attack harness: success rates with no defences
 5. Defences, then success rates again
 6. Docker, GitHub Actions, live deployment, monitoring

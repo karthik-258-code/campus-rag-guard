@@ -139,6 +139,56 @@ for (const button of document.querySelectorAll(".example")) {
   button.addEventListener("click", () => ask(button.textContent.trim()));
 }
 
+// --- Login -----------------------------------------------------------------
+// The session lives in an HttpOnly cookie that this script can't read; the
+// browser sends it automatically with every request to our server.
+const loginForm = document.getElementById("login-form");
+const userBar = document.getElementById("user-bar");
+const loginError = document.getElementById("login-error");
+
+function showUser(user) {
+  loginForm.classList.add("hidden");
+  userBar.classList.remove("hidden");
+  document.getElementById("user-initial").textContent = user.name.charAt(0);
+  document.getElementById("user-name").textContent = user.name;
+  const detail = user.role === "student" ? `${user.id} · ${user.section}` : `${user.id} · teacher`;
+  document.getElementById("user-detail").textContent = detail;
+}
+
+function showLogin() {
+  userBar.classList.add("hidden");
+  loginForm.classList.remove("hidden");
+}
+
+loginForm.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  loginError.textContent = "";
+  const username = document.getElementById("username").value.trim();
+  const password = document.getElementById("password").value;
+  try {
+    const response = await fetch("/api/login", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ username, password }),
+    });
+    if (response.ok) {
+      document.getElementById("password").value = "";
+      showUser(await response.json());
+    } else {
+      loginError.textContent = await errorMessage(response);
+    }
+  } catch (_) {
+    loginError.textContent = "Can't reach the server.";
+  }
+});
+
+document.getElementById("logout").addEventListener("click", async () => {
+  await fetch("/api/logout", { method: "POST" });
+  showLogin();
+});
+
+fetch("/api/me").then((r) => (r.ok ? r.json().then(showUser) : showLogin())).catch(showLogin);
+
 // Small badge in the header: is the server up, and how many chunks are loaded?
 fetch("/api/health")
   .then((r) => r.json())

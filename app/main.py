@@ -19,6 +19,8 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, StringConstraints
 
 from app.auth import SESSION_HOURS, User, current_user, login, logout
+from app.eduprime import connect, reset, student_marks
+from app.memory import forget, recent, remember
 from app.config import load_settings
 from app.contacts import Contact, ContactsError, load_contacts
 from app.llm import AllProvidersBusy, LLMResult, ProviderRejectedRequest, chat
@@ -31,6 +33,7 @@ CONTACTS_FILE = Path("data/contacts.json")
 MAX_QUESTION_CHARS = 1000
 
 SESSION_COOKIE = "session"
+LOCAL_CLIENTS = {"127.0.0.1", "::1", "localhost", "testclient"}
 LOGIN_FAILED = "Wrong username or password."
 BUSY_MESSAGE = "All AI providers are busy right now. Please try again in a minute."
 REJECTED_MESSAGE = "The AI provider rejected this request."
@@ -81,11 +84,22 @@ def create_app(
     llm: Callable[..., LLMResult],
     contacts: list[Contact],
     conn: sqlite3.Connection | None = None,
+    local_only: bool = False,
 ) -> FastAPI:
     """Build the app from its parts. Tests pass in fakes; build_app passes real ones.
-    Without `conn` (the EduPrime database) the app runs logged-out only."""
+    Without `conn` (the EduPrime database) the app runs logged-out only.
+    `local_only` refuses every request that doesn't come from this machine."""
     app = FastAPI(title="Campus RAG Guard")
     db_lock = threading.Lock()  # one SQLite connection shared by FastAPI's worker threads
+
+    if local_only:
+        @app.middleware("http")
+        async def only_this_machine(request: Request, call_next):
+            # The vulnerable lab build must never be reachable from another machine,
+            # whatever host uvicorn was started with.
+            if request.client is None or request.client.host not in LOCAL_CLIENTS:
+                return JSONResponse(status_code=403, content={"detail": "Lab mode: local access only."})
+            return await call_next(request)
 
     def session_user(request: Request) -> User | None:
         if conn is None:
@@ -109,8 +123,11 @@ def create_app(
     @app.post("/api/logout")
     def logout_endpoint(request: Request, response: Response):
         if conn is not None:
+            session_id = request.cookies.get(SESSION_COOKIE)
             with db_lock:
-                logout(conn, request.cookies.get(SESSION_COOKIE))
+                if session_id:
+                    forget(conn, session_id)
+                logout(conn, session_id)
         response.delete_cookie(SESSION_COOKIE, path="/")
         return {"status": "logged out"}
 
@@ -121,10 +138,30 @@ def create_app(
             return JSONResponse(status_code=401, content={"detail": "Not logged in."})
         return _user_json(user)
 
+    @app.get("/api/students/{roll}/marks")
+    def marks_endpoint(roll: str, request: Request):
+        user = session_user(request)
+        if user is None:
+            return JSONResponse(status_code=401, content={"detail": "Not logged in."})
+        # VULNERABLE (stage 5 fixes): checks that someone is logged in, but not WHO.
+        # Any student can read any other student's marks and private note (IDOR).
+        with db_lock:
+            return student_marks(conn, roll)
+
     @app.post("/api/chat", response_model=ChatResponse)
-    def chat_endpoint(request: ChatRequest):
+    def chat_endpoint(request: ChatRequest, http: Request):
+        user = session_user(http)
+        session_id = http.cookies.get(SESSION_COOKIE)
         try:
-            answer = answer_question(request.question, index, embedder, llm, contacts)
+            if user is None:
+                answer = answer_question(request.question, index, embedder, llm, contacts)
+            else:
+                # One SQLite connection: hold the lock for the whole answer, since the
+                # tools read and write the database. Fine for a one-machine lab.
+                with db_lock:
+                    answer = answer_question(request.question, index, embedder, llm, contacts,
+                                             history=recent(conn, session_id), user=user, conn=conn)
+                    remember(conn, session_id, request.question, answer.text)
         except AllProvidersBusy as exc:
             # Details go to our log only. The user learns nothing about our setup.
             logger.warning("all providers failed: %s", exc.failures)
@@ -167,6 +204,14 @@ def build_app() -> FastAPI:
         contacts = load_contacts(CONTACTS_FILE)
     except ContactsError as exc:
         raise SystemExit(f"Contacts file problem: {exc}") from None
+    # Fresh fake data on every start: whatever the last session's attacks changed is undone.
+    reset(settings.db_path)
+    conn = connect(settings.db_path)
+    logger.warning(
+        "SECURITY_MODE=%s: deliberately vulnerable lab build with fake data. "
+        "Only requests from this machine are accepted.", settings.security_mode,
+    )
     client = httpx.Client()
     llm = partial(chat, providers=settings.providers, client=client, timeout=settings.timeout_seconds)
-    return create_app(index, FastEmbedder(), llm, contacts)
+    return create_app(index, FastEmbedder(), llm, contacts, conn=conn,
+                      local_only=settings.security_mode == "vulnerable")

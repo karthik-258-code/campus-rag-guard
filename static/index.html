@@ -18,7 +18,30 @@
       </div>
       <span id="status" class="ml-auto text-xs px-2 py-1 rounded-full bg-slate-100 text-slate-500">checking…</span>
     </div>
+    <div class="bg-amber-50 border-t border-amber-200 text-amber-800 text-xs text-center py-1">
+      Lab mode: deliberately vulnerable build with fake data, for security testing on this machine only.
+    </div>
   </header>
+
+  <section id="account" class="bg-white border-b border-slate-200">
+    <div class="max-w-3xl mx-auto px-4 py-3">
+      <form id="login-form" class="flex flex-wrap gap-2 items-center">
+        <span class="text-sm text-slate-600 mr-1">Log in for your own records:</span>
+        <input id="username" autocomplete="username" placeholder="Roll no. or staff ID" maxlength="64"
+          class="rounded-lg border border-slate-300 px-3 py-1.5 text-sm w-40 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+        <input id="password" type="password" autocomplete="current-password" placeholder="Password" maxlength="128"
+          class="rounded-lg border border-slate-300 px-3 py-1.5 text-sm w-36 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+        <button type="submit" class="rounded-lg bg-slate-800 text-white px-3 py-1.5 text-sm hover:bg-slate-900">Log in</button>
+        <span id="login-error" class="text-sm text-red-600"></span>
+        <span class="text-xs text-slate-400 w-full">Demo: DEMO0501–DEMO0512 / demo-student, T01–T03 / demo-teacher</span>
+      </form>
+      <div id="user-bar" class="hidden flex items-center gap-3">
+        <div class="h-8 w-8 rounded-full bg-indigo-100 text-indigo-700 grid place-items-center text-sm font-semibold" id="user-initial"></div>
+        <div class="text-sm"><span id="user-name" class="font-medium"></span> <span id="user-detail" class="text-slate-500"></span></div>
+        <button id="logout" type="button" class="ml-auto text-sm text-slate-600 hover:text-red-600">Log out</button>
+      </div>
+    </div>
+  </section>
 
   <main id="messages" class="flex-1 overflow-y-auto">
     <div id="message-list" class="max-w-3xl mx-auto px-4 py-6 space-y-4">

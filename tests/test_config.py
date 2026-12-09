@@ -63,6 +63,19 @@ def test_repr_hides_key():
     assert "***" in repr(provider)
 
 
+def test_security_mode_defaults_to_vulnerable():
+    assert load_settings(FULL).security_mode == "vulnerable"
+
+
+@pytest.mark.parametrize("mode", ["hardened", "off", ""])
+def test_other_security_modes_rejected_for_now(mode):
+    if mode == "":
+        assert load_settings({**FULL, "SECURITY_MODE": ""}).security_mode == "vulnerable"
+        return
+    with pytest.raises(ConfigError):
+        load_settings({**FULL, "SECURITY_MODE": mode})
+
+
 def test_timeout_default():
     assert load_settings(FULL).timeout_seconds == 20.0
 
