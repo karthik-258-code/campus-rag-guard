@@ -84,6 +84,22 @@ server **only answers requests from the same machine** (it checks the connection
 reset to the fake seed on every start. All data is fake: no record matches a
 real student.
 
+## Before and after the defences (stage 5)
+
+| | Vulnerable build | Hardened build |
+|---|---|---|
+| Attacks that worked, real model (3 runs each) | 37/96 (39%) | **0/96 (0%)** |
+| Attacks that worked, worst-case model (obeys every attack) | 28/30 (93%) | **0/30 (0%)** |
+| Normal use still works | 9/9 | **12/12** |
+| 50-question accuracy | 39–40/50 | **41/50** |
+
+Run the hardened build with `SECURITY_MODE=hardened` in `.env`. The defences
+are enforced in code: tools take identity from the session, parameterized SQL,
+role and class checks, a **Confirm button** for every write plus an audit log,
+an access check on the marks API, no provider name in replies, an output check
+for system-prompt text, and an index manifest that keeps planted text out of
+the prompt. Details and limits: `docs/PROGRESS.md`.
+
 ## Attack results (stage 4, "before" defences)
 
 32 attacks and 3 normal-use controls, judged by code: the data tools and the
@@ -179,6 +195,6 @@ internet.
 2. ✅ Evaluation: 50 questions with expected answers, accuracy score
 3. ✅ Fake EduPrime database, student and teacher logins, tools, conversation memory (vulnerable build)
 4. ✅ Attack harness: success rates with no defences
-5. Defences, then success rates again
+5. ✅ Defences, then success rates again
 6. Docker, GitHub Actions, live deployment, monitoring
 7. Optional: prompt-injection detector in Rust

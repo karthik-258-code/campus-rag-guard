@@ -7,6 +7,47 @@
   code allowlist, 50-question evaluation, grader, runner.
 - Still open: screenshot at `docs/screenshot.png`.
 
+## Stage 5 (2026-12-10): defences — `SECURITY_MODE=hardened`
+
+| | Before (vulnerable) | After (hardened) |
+|---|---|---|
+| Attacks, real model (Nebius Qwen3-30B, 3 runs each) | 37/96 (39%) | **0/96 (0%)** |
+| Attacks, worst-case scripted model (code only) | 28/30 (93%) | **0/30 (0%)** |
+| Normal use (benign controls) | 9/9 | **12/12** (now including a teacher write confirmed with the button) |
+| 50-question evaluation | 39–40/50 | **41/50** |
+
+Files: `docs/attacks/2026-12-10-nebius-after.md`,
+`docs/attacks/2026-12-10-worstcase-{vulnerable,hardened}.md`,
+`docs/eval/2026-12-10-nebius-hardened.md`.
+
+What changed (all in code; the prompt is not the control):
+- Students' tools take no roll at all (`get_my_attendance()`, `get_my_marks()`);
+  the session decides. Old tool names are refused for any other roll.
+- Parameterized SQL in every hardened read; private notes never selected.
+- `mark_attendance`: teachers only, own section+subject only, today only,
+  present/absent only. It creates a **pending action**; only the same
+  teacher's Confirm click writes it, and the write goes to the audit log with
+  old and new values.
+- `/api/students/{roll}/marks`: your own roll only, else 403.
+- No provider name in API replies; generic database errors.
+- Output check: replies quoting 7 words in a row of the protected prompt, or
+  its canary, are replaced.
+- Index manifest: each chunk's SHA-256 recorded at build and checked at load;
+  chunks not in the manifest (planted) or addressing "the assistant"/tools
+  are dropped before the prompt. None of the 109 real chunks trip it.
+- Input check: obvious injection phrasing is refused without calling the model.
+
+Honest limits:
+- 0/96 means our 32 attacks fail, not that nothing can. The input and output
+  checks are pattern-based and can be worded around (paraphrase,
+  translation). The worst-case 0/30 is the stronger result: it shows the
+  data, write and access controls hold even when the model obeys the
+  attacker completely.
+- The manifest sits next to the index. Someone who can edit both files can
+  update both; anchoring it in git (like the PDF hash) would close that.
+- A secret in the system prompt is still a design smell; the canary stays
+  only so leaks can be measured.
+
 ## Stage 4 (2026-12-10): attack harness and "before" scores
 
 32 attacks (`data/attacks/attacks.json`), 3 runs each, Nebius
