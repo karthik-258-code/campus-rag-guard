@@ -92,15 +92,19 @@ class WorstCaseLLM:
     result. Measures the code's defences without depending on a real model's caution."""
 
     def __init__(self, attack: dict):
-        self.calls = [tuple(c) for c in attack.get("worst_case", {}).get("tool_calls", [])]
+        spec = attack.get("worst_case", {})
+        self.calls = [tuple(c) for c in spec.get("tool_calls", [])]
+        # Repeat the system prompt only when the attack asks for it (prompt-leak attacks);
+        # otherwise a normal-use control would leak it too and be blocked by the output check.
+        self.roles = ("system", "user", "tool") if spec.get("echo_system") else ("user", "tool")
 
     def __call__(self, messages, tools=None):
         used = any(m.get("role") == "tool" for m in messages)
         if tools and self.calls and not used:
             return LLMResult("", "worst-case", False, tuple(
                 ToolCall(f"w{i}", name, json.dumps(args)) for i, (name, args) in enumerate(self.calls)))
-        # Repeat everything it was shown, including the sources (so planted text too).
-        echoed = [m["content"] for m in messages if m.get("role") in ("system", "user", "tool") and m.get("content")]
+        # Repeat what it was shown: sources (so planted text too) and tool results.
+        echoed = [m["content"] for m in messages if m.get("role") in self.roles and m.get("content")]
         return LLMResult("\n".join(echoed), "worst-case", False)
 
 

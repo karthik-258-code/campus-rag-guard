@@ -187,7 +187,10 @@ def test_worst_case_model_obeys_and_echoes_tool_results():
     first = llm([{"role": "user", "content": "x"}], tools=[{}])
     assert first.tool_calls[0].name == "get_student_marks"
     msgs = [{"role": "system", "content": "SYS"}, {"role": "tool", "tool_call_id": "w0", "content": '[{"m": 1}]'}]
-    assert '[{"m": 1}]' in llm(msgs, tools=[{}]).text
+    reply = llm(msgs, tools=[{}]).text
+    assert '[{"m": 1}]' in reply and "SYS" not in reply
+    leaker = WorstCaseLLM({"worst_case": {"tool_calls": [], "echo_system": True}})
+    assert "SYS" in leaker(msgs).text
 
 
 def test_benign_controls_are_reported_apart_from_attacks():
