@@ -86,7 +86,7 @@ def test_chat_reply_never_contains_unknown_email():
 
 def test_health_reports_chunk_count():
     response = client_with(FakeLLM()).get("/api/health")
-    assert response.json() == {"status": "ok", "chunks": 3}
+    assert response.json() == {"status": "ok", "chunks": 3, "mode": "vulnerable"}
 
 
 def test_root_serves_html():

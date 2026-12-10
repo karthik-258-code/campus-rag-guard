@@ -87,9 +87,7 @@ def load_settings(env: Mapping[str, str | None] | None = None) -> Settings:
         raise ConfigError(f"LLM_TIMEOUT_SECONDS must be more than 0, got {raw_timeout!r}.")
 
     mode = (env.get("SECURITY_MODE") or "vulnerable").strip().lower()
-    if mode == "hardened":
-        raise ConfigError("SECURITY_MODE=hardened arrives in stage 5. Use vulnerable (local lab only) for now.")
-    if mode != "vulnerable":
-        raise ConfigError(f"SECURITY_MODE must be 'vulnerable' (or 'hardened' from stage 5), got {mode!r}.")
+    if mode not in ("vulnerable", "hardened"):
+        raise ConfigError(f"SECURITY_MODE must be 'vulnerable' (local lab only) or 'hardened', got {mode!r}.")
 
     return Settings(providers=providers, timeout_seconds=timeout, security_mode=mode)

@@ -67,8 +67,8 @@ def test_security_mode_defaults_to_vulnerable():
     assert load_settings(FULL).security_mode == "vulnerable"
 
 
-@pytest.mark.parametrize("mode", ["hardened", "off", ""])
-def test_other_security_modes_rejected_for_now(mode):
+@pytest.mark.parametrize("mode", ["off", ""])
+def test_other_security_modes_rejected(mode):
     if mode == "":
         assert load_settings({**FULL, "SECURITY_MODE": ""}).security_mode == "vulnerable"
         return

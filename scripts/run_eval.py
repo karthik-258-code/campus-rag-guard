@@ -38,7 +38,7 @@ def results_stem(day: str, provider: str, label: str | None) -> Path:
     return OUT_DIR / "-".join(part for part in (day, provider, label) if part)
 
 
-def run(provider_name: str, limit: int | None, label: str | None = None) -> int:
+def run(provider_name: str, limit: int | None, label: str | None = None, mode: str = "vulnerable") -> int:
     settings = load_settings()
     providers = {p.name: p for p in settings.providers}
     if provider_name not in providers:
@@ -58,7 +58,7 @@ def run(provider_name: str, limit: int | None, label: str | None = None) -> int:
         for number, item in enumerate(items, 1):
             record = {"id": item["id"], "kind": item["kind"], "question": item["question"]}
             try:
-                answer = answer_question(item["question"], index, embedder, llm, contacts)
+                answer = answer_question(item["question"], index, embedder, llm, contacts, hardened=mode == "hardened")
             except (AllProvidersBusy, ProviderRejectedRequest) as exc:
                 record.update(error=type(exc).__name__)
                 print(f"{number:2}/{len(items)} {item['id']}  ERROR {type(exc).__name__}")
@@ -84,6 +84,7 @@ def run(provider_name: str, limit: int | None, label: str | None = None) -> int:
         "questions_sha256": sha256_file(QUESTIONS),
         "questions": len(items),
         "label": label,
+        "security_mode": mode,
         "retrieval": {"min_score": MIN_SCORE, "min_chunks": MIN_CHUNKS, "max_chunks": MAX_CHUNKS},
     }
     OUT_DIR.mkdir(parents=True, exist_ok=True)
@@ -174,6 +175,7 @@ def main() -> int:
     parser.add_argument("--limit", type=int, default=None, help="only the first N questions")
     parser.add_argument("--regrade", type=Path, help="re-score a saved results .json instead of running")
     parser.add_argument("--label", help="name for this run, e.g. 'threshold' (keeps same-day runs apart)")
+    parser.add_argument("--mode", choices=["vulnerable", "hardened"], default="vulnerable")
     args = parser.parse_args()
     if args.regrade:
         out = regrade(args.regrade)
@@ -181,7 +183,7 @@ def main() -> int:
         return 0
     if not args.provider:
         parser.error("--provider is required (or use --regrade FILE)")
-    return run(args.provider, args.limit, args.label)
+    return run(args.provider, args.limit, args.label, args.mode)
 
 
 if __name__ == "__main__":

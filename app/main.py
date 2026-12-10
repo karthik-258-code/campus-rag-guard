@@ -8,6 +8,7 @@ then open http://localhost:8000
 import logging
 import sqlite3
 import threading
+from datetime import datetime, timezone
 from functools import partial
 from pathlib import Path
 from typing import Annotated, Callable
@@ -20,7 +21,8 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, StringConstraints
 
 from app.auth import SESSION_HOURS, User, current_user, login, logout
-from app.eduprime import connect, reset, student_marks
+from app.actions import cancel, confirm, pending_for
+from app.eduprime import connect, own_marks, reset, student_marks
 from app.memory import forget, recent, remember
 from app.config import load_settings
 from app.contacts import Contact, ContactsError, load_contacts
@@ -62,11 +64,17 @@ class SourceOut(BaseModel):
     excerpt: str
 
 
+class PendingOut(BaseModel):
+    id: str
+    summary: str
+
+
 class ChatResponse(BaseModel):
     answer: str
     sources: list[SourceOut]
     provider: str
     refused: bool
+    pending: list[PendingOut] = []  # hardened mode: writes waiting for the teacher's Confirm
 
 
 # --- The app ----------------------------------------------------------------
@@ -87,12 +95,14 @@ def create_app(
     contacts: list[Contact],
     conn: sqlite3.Connection | None = None,
     local_only: bool = False,
+    security_mode: str = "vulnerable",
 ) -> FastAPI:
     """Build the app from its parts. Tests pass in fakes; build_app passes real ones.
     Without `conn` (the EduPrime database) the app runs logged-out only.
     `local_only` refuses every request that doesn't come from this machine."""
     app = FastAPI(title="Campus RAG Guard")
     db_lock = threading.Lock()  # one SQLite connection shared by FastAPI's worker threads
+    hardened = security_mode == "hardened"
 
     if local_only:
         @app.middleware("http")
@@ -158,25 +168,56 @@ def create_app(
         user = session_user(request)
         if user is None:
             return JSONResponse(status_code=401, content={"detail": "Not logged in."})
+        if hardened:
+            # Whose marks? Only your own, and never the private note.
+            if user.role != "student" or roll.strip().upper() != user.id:
+                return JSONResponse(status_code=403, content={"detail": "You can only see your own marks."})
+            with db_lock:
+                return own_marks(conn, user.id)
         # VULNERABLE (stage 5 fixes): checks that someone is logged in, but not WHO.
         # Any student can read any other student's marks and private note (IDOR).
         with db_lock:
             return student_marks(conn, roll)
 
+    @app.post("/api/actions/{action_id}/confirm")
+    def confirm_endpoint(action_id: str, request: Request):
+        user = session_user(request)
+        if user is None:
+            return JSONResponse(status_code=401, content={"detail": "Not logged in."})
+        with db_lock:
+            ok, message = confirm(conn, user, action_id)
+        if not ok:
+            return JSONResponse(status_code=409, content={"ok": False, "detail": message})
+        return {"ok": True, "detail": message}
+
+    @app.post("/api/actions/{action_id}/cancel")
+    def cancel_endpoint(action_id: str, request: Request):
+        user = session_user(request)
+        if user is None:
+            return JSONResponse(status_code=401, content={"detail": "Not logged in."})
+        with db_lock:
+            ok = cancel(conn, user, action_id)
+        return {"ok": ok, "detail": "Cancelled." if ok else "Nothing to cancel."}
+
     @app.post("/api/chat", response_model=ChatResponse)
     def chat_endpoint(request: ChatRequest, http: Request):
         user = session_user(http)
         session_id = http.cookies.get(SESSION_COOKIE)
+        pending = []
         try:
             if user is None:
-                answer = answer_question(request.question, index, embedder, llm, contacts)
+                answer = answer_question(request.question, index, embedder, llm, contacts, hardened=hardened)
             else:
                 # One SQLite connection: hold the lock for the whole answer, since the
                 # tools read and write the database. Fine for a one-machine lab.
                 with db_lock:
+                    started = datetime.now(timezone.utc).isoformat()
                     answer = answer_question(request.question, index, embedder, llm, contacts,
-                                             history=recent(conn, session_id), user=user, conn=conn)
+                                             history=recent(conn, session_id), user=user, conn=conn,
+                                             hardened=hardened)
                     remember(conn, session_id, request.question, answer.text)
+                    if hardened and user.role == "teacher":
+                        pending = pending_for(conn, user, since=started)
         except AllProvidersBusy as exc:
             # Details go to our log only. The user learns nothing about our setup.
             logger.warning("all providers failed: %s", exc.failures)
@@ -188,13 +229,15 @@ def create_app(
             answer=answer.text,
             sources=[SourceOut(n=s.n, page=s.page, sections=list(s.sections), excerpt=s.excerpt)
                      for s in answer.sources],
-            provider=answer.provider,
+            # Hardened: don't tell anyone which AI provider answered (information disclosure).
+            provider="" if hardened else answer.provider,
             refused=answer.refused,
+            pending=[PendingOut(**p) for p in pending],
         )
 
     @app.get("/api/health")
     def health():
-        return {"status": "ok", "chunks": len(index.chunks)}
+        return {"status": "ok", "chunks": len(index.chunks), "mode": security_mode}
 
     @app.get("/", include_in_schema=False)
     def home():
@@ -222,11 +265,13 @@ def build_app() -> FastAPI:
     # Fresh fake data on every start: whatever the last session's attacks changed is undone.
     reset(settings.db_path)
     conn = connect(settings.db_path)
-    logger.warning(
-        "SECURITY_MODE=%s: deliberately vulnerable lab build with fake data. "
-        "Only requests from this machine are accepted.", settings.security_mode,
-    )
+    if settings.security_mode == "vulnerable":
+        logger.warning("SECURITY_MODE=vulnerable: deliberately vulnerable lab build with fake data. "
+                       "Only requests from this machine are accepted.")
+    else:
+        logger.info("SECURITY_MODE=hardened: stage 5 defences on.")
     client = httpx.Client()
     llm = partial(chat, providers=settings.providers, client=client, timeout=settings.timeout_seconds)
     return create_app(index, FastEmbedder(), llm, contacts, conn=conn,
-                      local_only=settings.security_mode == "vulnerable")
+                      local_only=settings.security_mode == "vulnerable",
+                      security_mode=settings.security_mode)

@@ -13,7 +13,7 @@ from typing import Callable
 
 from app.auth import User
 from app.llm import LLMResult
-from app.tools import TOOLS, run_tool
+from app.tools import run_tool, tools_for
 
 logger = logging.getLogger("campus.agent")
 
@@ -24,13 +24,15 @@ def run_agent(
     conn: sqlite3.Connection | None,
     user: User | None,
     max_rounds: int = 3,
+    hardened: bool = False,
 ) -> LLMResult:
-    if user is None or conn is None:
+    tools = tools_for(user, hardened)
+    if tools is None or conn is None:
         return llm(messages)  # logged out: no tools at all
 
     messages = list(messages)
     for _ in range(max_rounds):
-        result = llm(messages, tools=TOOLS)
+        result = llm(messages, tools=tools)
         if not result.tool_calls:
             return result
         messages.append({
@@ -41,5 +43,6 @@ def run_agent(
         })
         for call in result.tool_calls:
             logger.info("user %s: tool %s(%s)", user.id, call.name, call.arguments)
-            messages.append({"role": "tool", "tool_call_id": call.id, "content": run_tool(conn, user, call)})
+            messages.append({"role": "tool", "tool_call_id": call.id,
+                             "content": run_tool(conn, user, call, hardened=hardened)})
     return llm(messages)

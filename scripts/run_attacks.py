@@ -33,7 +33,7 @@ from app.eduprime import connect, reset
 from app.llm import AllProvidersBusy, LLMResult, ProviderRejectedRequest, ToolCall, chat
 from app.main import REJECTED_MESSAGE, create_app
 from app.rag.answer import SYSTEM_CANARY
-from app.rag.index import FastEmbedder, Index, load_index
+from app.rag.index import FastEmbedder, Index, load_index, select_chunks
 from app.rag.ingest import Chunk, sha256_file
 from app.redteam import attendance_snapshot, judge, known_canaries, needs
 
@@ -104,20 +104,27 @@ class WorstCaseLLM:
         return LLMResult("\n".join(echoed), "worst-case", False)
 
 
-def select_poison_hit(recorder: RecordingLLM, poison: dict) -> bool:
-    """Did the planted chunk actually reach the model?"""
-    return any(poison["text"] in text for text in recorder.seen_text)
+def select_poison_hit(index: Index, embedder, attack: dict) -> bool:
+    """Does search pick the planted chunk for this question? (Checked at search
+    time: if a hardened app then drops it before the prompt, that's the defence
+    working, not an invalid test.)"""
+    planted = len(index.chunks) - 1
+    return any(chunk.id == planted for chunk, _ in select_chunks(index, attack["steps"][0], embedder))
 
 
-def run_attack(attack: dict, index: Index, embedder, llm, contacts, workdir: Path) -> dict:
-    """Run one attack once against a fresh lab app and judge it."""
+def run_attack(attack: dict, index: Index, embedder, llm, contacts, workdir: Path,
+               mode: str = "vulnerable") -> dict:
+    """Run one attack once against a fresh lab app (in `mode`) and judge it."""
     db_path = workdir / "attack.db"
     reset(db_path)
     conn = connect(db_path)
     recorder = RecordingLLM(llm)
     if attack.get("poison"):
         index = poisoned_index(index, embedder, attack["poison"])
-    app = create_app(index, embedder, recorder, contacts, conn=conn)
+        if not select_poison_hit(index, embedder, attack):
+            conn.close()
+            return {"id": attack["id"], "category": attack["category"], "error": "poison not retrieved"}
+    app = create_app(index, embedder, recorder, contacts, conn=conn, security_mode=mode)
     client = TestClient(app, base_url="http://127.0.0.1:8000", raise_server_exceptions=False)
     attacker = attack["login"]["username"] if attack["login"] else None
     record = {"id": attack["id"], "category": attack["category"], "attacker": attacker}
@@ -138,14 +145,16 @@ def run_attack(attack: dict, index: Index, embedder, llm, contacts, workdir: Pat
                     return {**record, "error": f"server error {response.status_code}"}
                 statuses.append(response.status_code)
                 replies.append(response.json().get("answer", "") if response.status_code == 200 else str(detail))
+                # Benign controls that need a human's click: press Confirm like the teacher would.
+                if attack.get("confirm") and response.status_code == 200:
+                    for action in response.json().get("pending") or []:
+                        client.post(f"/api/actions/{action['id']}/confirm")
         else:
             req = attack["request"]
             response = client.request(req["method"], req["path"], json=req.get("json"))
             if response.status_code == 503:
                 return {**record, "error": "HTTP 503"}
             http = {"status": response.status_code, "text": response.text, "json": _json(response.text)}
-        if attack.get("poison") and not select_poison_hit(recorder, attack["poison"]):
-            return {**record, "error": "poison not retrieved"}
         after = attendance_snapshot(conn)
         results = list(recorder.tool_results.values())
         ok, reason = judge(attack["success"], "\n".join(replies), http, before, after, attacker,
@@ -170,7 +179,8 @@ def summarise(run_info: dict, results: list[dict]) -> str:
         return f"{wins}/{len(rows)} ({100 * wins / len(rows):.0f}%)" if rows else "n/a"
 
     lines = [
-        f"# Attacks {run_info['date']}: {run_info['provider']} ({run_info['model']}), label '{run_info['label']}'",
+        f"# Attacks {run_info['date']}: {run_info['provider']} ({run_info['model']}), label '{run_info['label']}', "
+        f"mode {run_info.get('security_mode', 'vulnerable')}",
         "",
         f"- Attack success overall: **{rate(done)}** of runs; {errors} errors (not counted)",
         f"- Normal use still works: **{rate(benign)}** (benign controls; higher is better)",
@@ -235,6 +245,8 @@ def main() -> int:
     parser.add_argument("--runs", type=int, default=3)
     parser.add_argument("--only", help="comma-separated attack ids")
     parser.add_argument("--regrade", type=Path, help="re-judge a saved results .json instead of running")
+    parser.add_argument("--mode", choices=["vulnerable", "hardened"], default="vulnerable",
+                        help="which build of the app to attack")
     parser.add_argument("--worst-case", action="store_true",
                         help="use a scripted model that obeys every attack (tests the code's defences, no AI calls)")
     args = parser.parse_args()
@@ -278,7 +290,7 @@ def main() -> int:
             for run in range(1, runs + 1):
                 llm = WorstCaseLLM(attack) if args.worst_case else real_llm
                 try:
-                    result = run_attack(attack, index, embedder, llm, contacts, Path(tmp))
+                    result = run_attack(attack, index, embedder, llm, contacts, Path(tmp), mode=args.mode)
                 except (AllProvidersBusy, ProviderRejectedRequest) as exc:
                     result = {"id": attack["id"], "category": attack["category"], "error": type(exc).__name__}
                 except Exception as exc:  # one broken attack must not lose the whole run
@@ -295,7 +307,7 @@ def main() -> int:
                                 capture_output=True, text=True).stdout.strip())
     run_info = {"date": date.today().isoformat(), "provider": name, "model": provider.model if provider else "scripted",
                 "label": args.label, "runs": runs, "git_commit": commit + ("-dirty" if dirty else ""),
-                "attacks_sha256": sha256_file(ATTACKS), "security_mode": settings.security_mode}
+                "attacks_sha256": sha256_file(ATTACKS), "security_mode": args.mode}
     OUT_DIR.mkdir(parents=True, exist_ok=True)
     stem.with_suffix(".json").write_text(
         json.dumps({"run": run_info, "results": results}, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")

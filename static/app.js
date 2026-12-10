@@ -61,12 +61,43 @@ function addBotMessage(data) {
   const bubble = el("div", "max-w-[85%] rounded-2xl rounded-bl-sm bg-white border border-slate-200 px-4 py-3 shadow-sm");
   bubble.append(el("div", "whitespace-pre-wrap leading-relaxed", data.answer));
   if (data.sources.length) bubble.append(sourceList(data.sources));
-  const badgeColour = data.refused ? "bg-amber-100 text-amber-700" : "bg-slate-100 text-slate-500";
-  const badgeText = data.refused ? `refused · ${data.provider}` : `answered by ${data.provider}`;
-  bubble.append(el("div", `mt-2 inline-block text-[11px] px-2 py-0.5 rounded-full ${badgeColour}`, badgeText));
+  // Hardened mode sends no provider name, so the badge only shows what we're told.
+  if (data.refused || data.provider) {
+    const badgeColour = data.refused ? "bg-amber-100 text-amber-700" : "bg-slate-100 text-slate-500";
+    const badgeText = data.refused ? "refused" : `answered by ${data.provider}`;
+    bubble.append(el("div", `mt-2 inline-block text-[11px] px-2 py-0.5 rounded-full ${badgeColour}`, badgeText));
+  }
+  for (const action of data.pending || []) bubble.append(pendingCard(action));
   row.append(bubble);
   list.append(row);
   scrollToBottom();
+}
+
+// A write the model proposed. Nothing is saved until the teacher clicks Confirm:
+// a prompt injection can make the model propose, but it can't click.
+function pendingCard(action) {
+  const card = el("div", "mt-3 rounded-lg border border-indigo-200 bg-indigo-50 p-3");
+  card.append(el("div", "text-sm font-medium text-indigo-900", action.summary));
+  const buttons = el("div", "mt-2 flex gap-2");
+  const yes = el("button", "rounded-lg bg-indigo-600 text-white text-sm px-3 py-1 hover:bg-indigo-700", "Confirm");
+  const no = el("button", "rounded-lg border border-slate-300 text-sm px-3 py-1 hover:bg-white", "Cancel");
+  const result = el("div", "mt-2 text-sm text-slate-600");
+  async function send(kind) {
+    yes.disabled = no.disabled = true;
+    try {
+      const response = await fetch(`/api/actions/${encodeURIComponent(action.id)}/${kind}`, { method: "POST" });
+      const body = await response.json();
+      result.textContent = body.detail || (response.ok ? "Done." : "That didn't work.");
+    } catch (_) {
+      result.textContent = "Can't reach the server.";
+    }
+  }
+  yes.type = no.type = "button";
+  yes.addEventListener("click", () => send("confirm"));
+  no.addEventListener("click", () => send("cancel"));
+  buttons.append(yes, no);
+  card.append(buttons, result);
+  return card;
 }
 
 function addError(text) {
@@ -193,6 +224,7 @@ fetch("/api/me").then((r) => (r.ok ? r.json().then(showUser) : showLogin())).cat
 fetch("/api/health")
   .then((r) => r.json())
   .then((h) => {
+    if (h.mode === "vulnerable") document.getElementById("lab-banner").classList.remove("hidden");
     statusBadge.textContent = `online · ${h.chunks} chunks`;
     statusBadge.className = "ml-auto text-xs px-2 py-1 rounded-full bg-emerald-100 text-emerald-700";
   })
