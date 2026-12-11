@@ -108,6 +108,7 @@ def create_app(
     chat_limiter: RateLimiter | None = None,
     login_limiter: RateLimiter | None = None,
     budget: DailyBudget | None = None,
+    secure_cookies: bool = False,
 ) -> FastAPI:
     """Build the app from its parts. Tests pass in fakes; build_app passes real ones.
     Without `conn` (the EduPrime database) the app runs logged-out only.
@@ -177,8 +178,9 @@ def create_app(
             user = current_user(conn, session_id) if session_id else None
         if user is None:
             return JSONResponse(status_code=401, content={"detail": LOGIN_FAILED})
+        # Secure (HTTPS only) when deployed; plain http://127.0.0.1 on a laptop can't use it.
         response.set_cookie(SESSION_COOKIE, session_id, httponly=True, samesite="strict", path="/",
-                            max_age=SESSION_HOURS * 3600)
+                            max_age=SESSION_HOURS * 3600, secure=secure_cookies)
         return _user_json(user)
 
     @app.post("/api/logout")
@@ -325,4 +327,5 @@ def build_app() -> FastAPI:
                       allowed_hosts=hosts,
                       chat_limiter=RateLimiter(CHAT_PER_MINUTE, 60),
                       login_limiter=RateLimiter(LOGINS_PER_5_MINUTES, 300),
-                      budget=DailyBudget(CHATS_PER_DAY))
+                      budget=DailyBudget(CHATS_PER_DAY),
+                      secure_cookies=bool(settings.public_host))

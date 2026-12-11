@@ -17,3 +17,6 @@ data/index/
 
 # Fake EduPrime database (rebuilt by scripts/seed_db.py)
 data/eduprime.db
+
+# Deploy staging folder (scripts/deploy_space.py)
+build/
