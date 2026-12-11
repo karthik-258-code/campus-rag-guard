@@ -1,5 +1,7 @@
 # Campus RAG Guard
 
+[![tests](https://github.com/karthik-258-code/campus-rag-guard/actions/workflows/ci.yml/badge.svg)](https://github.com/karthik-258-code/campus-rag-guard/actions/workflows/ci.yml)
+
 A chatbot that answers questions about the **VNR VJIET R22 B.Tech academic
 regulations**, citing the page and section for every fact. It is the first
 stage of a security project: later stages add student and teacher logins on
@@ -176,6 +178,22 @@ Its fingerprint must match `data\R22.sha256`.
 Open http://127.0.0.1:8000 for the chat page, or http://127.0.0.1:8000/docs
 to try the API.
 
+## Docker
+
+```powershell
+docker build -t campus-rag-guard .          # needs data\R22.pdf; checks its fingerprint
+docker run --rm -p 8000:7860 --env-file .env campus-rag-guard
+```
+
+The image runs the **hardened** build as a non-root user. API keys are passed
+at run time and are never in the image. For a public deployment, also set
+`PUBLIC_HOST=<your host name>`: the app then refuses to start unless it is in
+hardened mode and `data/contacts.json` has real, verified contacts.
+
+Protection for a public demo: 10 chats per minute per user, 10 login attempts
+per 5 minutes per address, and at most 300 AI calls a day in total, so the
+free-tier keys can't be drained.
+
 ## Tests
 
 ```powershell
@@ -201,5 +219,5 @@ internet.
 3. ✅ Fake EduPrime database, student and teacher logins, tools, conversation memory (vulnerable build)
 4. ✅ Attack harness: success rates with no defences
 5. ✅ Defences, then success rates again
-6. Docker, GitHub Actions, live deployment, monitoring
+6. Docker, GitHub Actions, live deployment, monitoring (✅ all but the live deployment)
 7. Optional: prompt-injection detector in Rust

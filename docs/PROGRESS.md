@@ -7,6 +7,29 @@
   code allowlist, 50-question evaluation, grader, runner.
 - Still open: screenshot at `docs/screenshot.png`.
 
+## Stage 6, part 1 (2026-12-11): ready to deploy, not deployed
+
+- **Rate limits** (`app/ratelimit.py`): 10 chats/minute per session (or
+  address), 10 logins per 5 minutes per address, 300 AI calls/day in total
+  so nobody can drain the free-tier keys (availability). 429 / "busy".
+- **Deployment guard**: when `PUBLIC_HOST` is set the app refuses to start
+  unless `SECURITY_MODE=hardened` and every contact is real (no `.example`).
+  The public host name is the only extra Host the app accepts.
+- **Monitoring**: one JSON log line per request (method, path, status, ms;
+  never bodies, cookies or headers); `/api/health` adds uptime; Docker
+  HEALTHCHECK uses it.
+- **Docker**: non-root user, keys only at run time (`--env-file`), index
+  built inside the image after the PDF fingerprint check, PDF removed after.
+  Checked: image 684 MB, health "healthy", foreign Host 403, other student's
+  marks 403, provider hidden, no `.env` and no PDF inside, and a run with
+  `PUBLIC_HOST` set exits with "Refusing to start" (placeholder contacts).
+- **CI**: GitHub Actions runs all tests on every push and pull request
+  (read-only permissions) and checks the deliberate weak spots are still
+  marked. First run: passed. **Dependabot** opened 6 update PRs, each tested.
+
+Still needed before going live: real official contacts, a hosting account,
+and a decision about where the PDF/index comes from (see README "Deploy").
+
 ## Stage 5 (2026-12-10): defences — `SECURITY_MODE=hardened`
 
 | | Before (vulnerable) | After (hardened) |
