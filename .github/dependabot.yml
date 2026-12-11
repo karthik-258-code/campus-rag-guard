@@ -1,0 +1,12 @@
+# Pinned versions don't update themselves; Dependabot opens a pull request when a
+# new version (including a security fix) is out, and CI tests it before merge.
+version: 2
+updates:
+  - package-ecosystem: pip
+    directory: /
+    schedule:
+      interval: weekly
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly

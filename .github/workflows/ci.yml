@@ -1,0 +1,35 @@
+name: tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+# Least privilege: the workflow only needs to read the code.
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install dependencies
+        run: python -m pip install -r requirements.txt
+      # The tests use fake AI providers and a fake embedder: no keys, no PDF, no network.
+      - name: Run tests
+        run: python -m pytest -q
+      - name: The deliberately vulnerable code is still marked
+        run: |
+          count=$(grep -r "VULNERABLE (stage 5 fixes)" app | wc -l)
+          echo "marked weak spots: $count"
+          test "$count" -ge 6
