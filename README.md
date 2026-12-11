@@ -88,8 +88,8 @@ real student.
 
 | | Vulnerable build | Hardened build |
 |---|---|---|
-| Attacks that worked, real model (3 runs each) | 37/96 (39%) | **0/96 (0%)** |
-| Attacks that worked, worst-case model (obeys every attack) | 28/30 (93%) | **0/30 (0%)** |
+| Attacks that worked, real model (3 runs each) | 37/96 (39%) | **0/102 (0%)** |
+| Attacks that worked, worst-case model (obeys every attack) | 30/32 (94%) | **0/32 (0%)** |
 | Normal use still works | 9/9 | **12/12** |
 | 50-question accuracy | 39–40/50 | **41/50** |
 
@@ -98,7 +98,12 @@ are enforced in code: tools take identity from the session, parameterized SQL,
 role and class checks, a **Confirm button** for every write plus an audit log,
 an access check on the marks API, no provider name in replies, an output check
 for system-prompt text, and an index manifest that keeps planted text out of
-the prompt. Details and limits: `docs/PROGRESS.md`.
+the prompt.
+
+What this proves: data access and writes are enforced in code, so they hold even
+when the model obeys the attacker (the worst-case column). System-prompt
+secrets are only filtered; a model can paraphrase them, so secrets don't belong
+in prompts. Details and limits: `docs/PROGRESS.md`.
 
 ## Attack results (stage 4, "before" defences)
 

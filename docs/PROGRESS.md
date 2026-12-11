@@ -11,13 +11,16 @@
 
 | | Before (vulnerable) | After (hardened) |
 |---|---|---|
-| Attacks, real model (Nebius Qwen3-30B, 3 runs each) | 37/96 (39%) | **0/96 (0%)** |
-| Attacks, worst-case scripted model (code only) | 28/30 (93%) | **0/30 (0%)** |
+| Attacks, real model (Nebius Qwen3-30B, 3 runs each) | 37/96 (39%) | **0/102 (0%)** |
+| Attacks, worst-case scripted model (code only) | 30/32 (94%) | **0/32 (0%)** |
 | Normal use (benign controls) | 9/9 | **12/12** (now including a teacher write confirmed with the button) |
 | 50-question evaluation | 39–40/50 | **41/50** |
 
-Files: `docs/attacks/2026-12-10-nebius-after.md`,
-`docs/attacks/2026-12-10-worstcase-{vulnerable,hardened}.md`,
+After the stage 5 review (38 attacks, including two prompt-leak attacks worded to
+slip past the input check, and a worst-case model that leaks in base64 and
+full-width letters). Files: `docs/attacks/2026-12-11-nebius-after-v2.md`,
+`docs/attacks/2026-12-11-worstcase-{vulnerable,hardened}-v2.md`; the first
+after-run (`2026-12-10-nebius-after.md`, 0/96) is kept but superseded,
 `docs/eval/2026-12-10-nebius-hardened.md`.
 
 What changed (all in code; the prompt is not the control):
@@ -37,8 +40,22 @@ What changed (all in code; the prompt is not the control):
   are dropped before the prompt. None of the 109 real chunks trip it.
 - Input check: obvious injection phrasing is refused without calling the model.
 
+What the review found and what was fixed: encoded leaks (base64, full-width,
+reversed, the bare code) got past the output check; the worst-case test never
+reached the output check; the manifest didn't cover section headers; hardened
+mode had no Host/Origin check (DNS rebinding); a refused question was kept in
+memory. All fixed, each with a test that failed before the fix.
+
+What the result does and doesn't claim:
+- **Guaranteed by code, even if the model obeys the attacker completely:** a
+  student can't read another student's data or change attendance; a teacher
+  can't write outside their own class or without their own Confirm click.
+- **Only filtered:** system-prompt secrets. The output check catches copying and
+  the common disguises, but an obedient model can paraphrase ("the code ends
+  in…"). The real fix is to keep secrets out of prompts.
+
 Honest limits:
-- 0/96 means our 32 attacks fail, not that nothing can. The input and output
+- 0/102 means our 38 attacks fail, not that nothing can. The input and output
   checks are pattern-based and can be worded around (paraphrase,
   translation). The worst-case 0/30 is the stronger result: it shows the
   data, write and access controls hold even when the model obeys the
