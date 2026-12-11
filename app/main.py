@@ -5,9 +5,11 @@ Run from the project folder:
 then open http://localhost:8000
 """
 
+import json
 import logging
 import sqlite3
 import threading
+import time
 from datetime import datetime, timezone
 from functools import partial
 from pathlib import Path
@@ -24,7 +26,8 @@ from app.auth import SESSION_HOURS, User, current_user, login, logout
 from app.actions import cancel, confirm, pending_for
 from app.eduprime import connect, own_marks, reset, student_marks
 from app.memory import forget, recent, remember
-from app.config import load_settings
+from app.config import ConfigError, check_public_deploy, load_settings
+from app.ratelimit import DailyBudget, RateLimiter
 from app.contacts import Contact, ContactsError, load_contacts
 from app.llm import AllProvidersBusy, LLMResult, ProviderRejectedRequest, chat
 from app.rag.answer import answer_question
@@ -40,9 +43,14 @@ LOCAL_ADDRESSES = {"127.0.0.1", "::1"}          # where a request may come from
 LOCAL_NAMES = {"127.0.0.1", "localhost", "::1"}   # what the Host and Origin may say
 LOGIN_FAILED = "Wrong username or password."
 BUSY_MESSAGE = "All AI providers are busy right now. Please try again in a minute."
+TOO_MANY_MESSAGE = "Too many requests. Please wait a minute and try again."
+CHAT_PER_MINUTE = 10        # per session (or per address when logged out)
+LOGINS_PER_5_MINUTES = 10   # per address
+CHATS_PER_DAY = 300         # all users together: protects the free-tier quota
 REJECTED_MESSAGE = "The AI provider rejected this request."
 
 logger = logging.getLogger("campus.api")
+access_logger = logging.getLogger("campus.access")
 
 
 # --- What the browser sends and gets back (checked by Pydantic) -------------
@@ -97,6 +105,9 @@ def create_app(
     local_only: bool = False,
     security_mode: str = "vulnerable",
     allowed_hosts: set[str] | None = None,
+    chat_limiter: RateLimiter | None = None,
+    login_limiter: RateLimiter | None = None,
+    budget: DailyBudget | None = None,
 ) -> FastAPI:
     """Build the app from its parts. Tests pass in fakes; build_app passes real ones.
     Without `conn` (the EduPrime database) the app runs logged-out only.
@@ -104,6 +115,25 @@ def create_app(
     app = FastAPI(title="Campus RAG Guard")
     db_lock = threading.Lock()  # one SQLite connection shared by FastAPI's worker threads
     hardened = security_mode == "hardened"
+    started_at = time.monotonic()
+
+    @app.middleware("http")
+    async def access_log(request: Request, call_next):
+        # One JSON line per request: enough to monitor errors and speed. Never the
+        # body, query string, cookies or headers (questions, passwords, keys).
+        start = time.perf_counter()
+        response = await call_next(request)
+        access_logger.info(json.dumps({
+            "method": request.method, "path": request.url.path, "status": response.status_code,
+            "ms": round((time.perf_counter() - start) * 1000),
+        }))
+        return response
+
+    def rate_key(request: Request) -> str:
+        return request.cookies.get(SESSION_COOKIE) or (request.client.host if request.client else "unknown")
+
+    def too_many() -> JSONResponse:
+        return JSONResponse(status_code=429, content={"detail": TOO_MANY_MESSAGE})
 
     if local_only and allowed_hosts is None:
         allowed_hosts = LOCAL_NAMES
@@ -136,7 +166,10 @@ def create_app(
             return current_user(conn, request.cookies.get(SESSION_COOKIE))
 
     @app.post("/api/login")
-    def login_endpoint(body: LoginRequest, response: Response):
+    def login_endpoint(body: LoginRequest, response: Response, request: Request):
+        # Per address, logged in or not: slows down password guessing.
+        if login_limiter and not login_limiter.allow(request.client.host if request.client else "unknown"):
+            return too_many()
         if conn is None:
             return JSONResponse(status_code=503, content={"detail": "Login is not available."})
         with db_lock:
@@ -204,6 +237,11 @@ def create_app(
 
     @app.post("/api/chat", response_model=ChatResponse)
     def chat_endpoint(request: ChatRequest, http: Request):
+        if chat_limiter and not chat_limiter.allow(rate_key(http)):
+            return too_many()
+        if budget and not budget.allow():
+            logger.warning("daily AI budget used up")
+            return JSONResponse(status_code=503, content={"detail": BUSY_MESSAGE})
         user = session_user(http)
         session_id = http.cookies.get(SESSION_COOKIE)
         pending = []
@@ -243,7 +281,8 @@ def create_app(
 
     @app.get("/api/health")
     def health():
-        return {"status": "ok", "chunks": len(index.chunks), "mode": security_mode}
+        return {"status": "ok", "chunks": len(index.chunks), "mode": security_mode,
+                "uptime_seconds": round(time.monotonic() - started_at)}
 
     @app.get("/", include_in_schema=False)
     def home():
@@ -266,8 +305,9 @@ def build_app() -> FastAPI:
         ) from None
     try:
         contacts = load_contacts(CONTACTS_FILE)
-    except ContactsError as exc:
-        raise SystemExit(f"Contacts file problem: {exc}") from None
+        check_public_deploy(settings, contacts)
+    except (ContactsError, ConfigError) as exc:
+        raise SystemExit(f"Refusing to start: {exc}") from None
     # Fresh fake data on every start: whatever the last session's attacks changed is undone.
     reset(settings.db_path)
     conn = connect(settings.db_path)
@@ -278,7 +318,11 @@ def build_app() -> FastAPI:
         logger.info("SECURITY_MODE=hardened: stage 5 defences on.")
     client = httpx.Client()
     llm = partial(chat, providers=settings.providers, client=client, timeout=settings.timeout_seconds)
+    hosts = set(LOCAL_NAMES) | ({settings.public_host} if settings.public_host else set())
     return create_app(index, FastEmbedder(), llm, contacts, conn=conn,
                       local_only=settings.security_mode == "vulnerable",
                       security_mode=settings.security_mode,
-                      allowed_hosts=set(LOCAL_NAMES))  # stage 6 adds the public host name here
+                      allowed_hosts=hosts,
+                      chat_limiter=RateLimiter(CHAT_PER_MINUTE, 60),
+                      login_limiter=RateLimiter(LOGINS_PER_5_MINUTES, 300),
+                      budget=DailyBudget(CHATS_PER_DAY))

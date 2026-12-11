@@ -52,6 +52,22 @@ class Settings:
     db_path: Path = Path("data/eduprime.db")
     # "vulnerable": the stage 3 lab build, local machine only. "hardened": stage 5.
     security_mode: str = "vulnerable"
+    # Set only when deployed: the public host name (e.g. "campus-guard.hf.space").
+    public_host: str | None = None
+
+
+def check_public_deploy(settings: "Settings", contacts) -> None:
+    """Refuse to serve the public unless it's safe to. Local runs aren't checked."""
+    if not settings.public_host:
+        return
+    if settings.security_mode != "hardened":
+        raise ConfigError("PUBLIC_HOST is set: a public deployment must use SECURITY_MODE=hardened.")
+    placeholders = [c.email for c in contacts if c.email.lower().endswith(".example")]
+    if placeholders:
+        raise ConfigError(
+            f"PUBLIC_HOST is set but data/contacts.json still has placeholder (.example) emails: "
+            f"{', '.join(placeholders)}. Replace them with verified official contacts first."
+        )
 
 
 def load_settings(env: Mapping[str, str | None] | None = None) -> Settings:
@@ -90,4 +106,5 @@ def load_settings(env: Mapping[str, str | None] | None = None) -> Settings:
     if mode not in ("vulnerable", "hardened"):
         raise ConfigError(f"SECURITY_MODE must be 'vulnerable' (local lab only) or 'hardened', got {mode!r}.")
 
-    return Settings(providers=providers, timeout_seconds=timeout, security_mode=mode)
+    public_host = (env.get("PUBLIC_HOST") or "").strip().lower() or None
+    return Settings(providers=providers, timeout_seconds=timeout, security_mode=mode, public_host=public_host)
