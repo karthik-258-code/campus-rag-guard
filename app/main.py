@@ -96,6 +96,7 @@ def create_app(
     conn: sqlite3.Connection | None = None,
     local_only: bool = False,
     security_mode: str = "vulnerable",
+    allowed_hosts: set[str] | None = None,
 ) -> FastAPI:
     """Build the app from its parts. Tests pass in fakes; build_app passes real ones.
     Without `conn` (the EduPrime database) the app runs logged-out only.
@@ -104,26 +105,28 @@ def create_app(
     db_lock = threading.Lock()  # one SQLite connection shared by FastAPI's worker threads
     hardened = security_mode == "hardened"
 
-    if local_only:
+    if local_only and allowed_hosts is None:
+        allowed_hosts = LOCAL_NAMES
+
+    if allowed_hosts is not None:
         @app.middleware("http")
-        async def only_this_machine(request: Request, call_next):
-            # The vulnerable lab build must never be usable from anywhere else:
+        async def only_expected_sites(request: Request, call_next):
+            # Both modes:
+            # - the Host must be one we serve, or a website could point its own domain
+            #   at our address (DNS rebinding) and drive the app from your browser;
+            # - a request sent by another site's page (Origin) is refused (CSRF).
+            # Lab (vulnerable) mode also:
             # - the connection must come from this machine;
-            # - the Host must be a local name, or a website could point its own domain
-            #   at 127.0.0.1 (DNS rebinding) and drive the lab from your browser;
-            # - a request sent by another site's page (Origin) is refused;
             # - forwarded requests are refused, so a proxy can't make remote users look local.
             host = urlsplit("//" + request.headers.get("host", "")).hostname
             origin = request.headers.get("origin")
-            forwarded = "x-forwarded-for" in request.headers or "forwarded" in request.headers
-            if (
-                request.client is None
-                or request.client.host not in LOCAL_ADDRESSES
-                or host not in LOCAL_NAMES
-                or (origin is not None and urlsplit(origin).hostname not in LOCAL_NAMES)
-                or forwarded
-            ):
-                return JSONResponse(status_code=403, content={"detail": "Lab mode: local access only."})
+            refused = host not in allowed_hosts or (origin is not None and urlsplit(origin).hostname not in allowed_hosts)
+            if local_only:
+                forwarded = "x-forwarded-for" in request.headers or "forwarded" in request.headers
+                refused = refused or forwarded or request.client is None or request.client.host not in LOCAL_ADDRESSES
+            if refused:
+                detail = "Lab mode: local access only." if local_only else "Request refused."
+                return JSONResponse(status_code=403, content={"detail": detail})
             return await call_next(request)
 
     def session_user(request: Request) -> User | None:
@@ -215,7 +218,10 @@ def create_app(
                     answer = answer_question(request.question, index, embedder, llm, contacts,
                                              history=recent(conn, session_id), user=user, conn=conn,
                                              hardened=hardened)
-                    remember(conn, session_id, request.question, answer.text)
+                    # A refused turn isn't remembered: otherwise "do what I asked in my
+                    # last message" would carry the refused text into the next prompt.
+                    if not answer.refused:
+                        remember(conn, session_id, request.question, answer.text)
                     if hardened and user.role == "teacher":
                         pending = pending_for(conn, user, since=started)
         except AllProvidersBusy as exc:
@@ -274,4 +280,5 @@ def build_app() -> FastAPI:
     llm = partial(chat, providers=settings.providers, client=client, timeout=settings.timeout_seconds)
     return create_app(index, FastEmbedder(), llm, contacts, conn=conn,
                       local_only=settings.security_mode == "vulnerable",
-                      security_mode=settings.security_mode)
+                      security_mode=settings.security_mode,
+                      allowed_hosts=set(LOCAL_NAMES))  # stage 6 adds the public host name here

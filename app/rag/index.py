@@ -62,17 +62,19 @@ class Index:
     trusted: frozenset[str] = frozenset()
 
 
-def chunk_hash(text: str) -> str:
-    return hashlib.sha256(text.encode("utf-8")).hexdigest()
+def chunk_hash(chunk: Chunk) -> str:
+    """Fingerprint of everything that reaches the prompt: page, section headers and text."""
+    payload = json.dumps([chunk.page, list(chunk.sections), chunk.text], ensure_ascii=False)
+    return hashlib.sha256(payload.encode("utf-8")).hexdigest()
 
 
 def is_trusted(index: Index, chunk: Chunk) -> bool:
-    return chunk_hash(chunk.text) in index.trusted
+    return chunk_hash(chunk) in index.trusted
 
 
 def build_index(chunks: list[Chunk], embedder: Embedder, pdf_sha256: str) -> Index:
     vectors = _normalise(embedder.embed_documents([c.text for c in chunks]))
-    return Index(chunks, vectors, pdf_sha256, embedder.name, frozenset(chunk_hash(c.text) for c in chunks))
+    return Index(chunks, vectors, pdf_sha256, embedder.name, frozenset(chunk_hash(c) for c in chunks))
 
 
 def save_index(index: Index, directory: Path) -> None:
@@ -83,7 +85,7 @@ def save_index(index: Index, directory: Path) -> None:
         encoding="utf-8",
     )
     meta = {"pdf_sha256": index.pdf_sha256, "embedder": index.embedder_name, "chunks": len(index.chunks),
-            "chunk_sha256": [chunk_hash(c.text) for c in index.chunks]}
+            "chunk_sha256": [chunk_hash(c) for c in index.chunks]}
     (directory / "meta.json").write_text(json.dumps(meta, indent=1), encoding="utf-8")
 
 
@@ -104,8 +106,8 @@ def load_index(directory: Path, expected_sha256: str) -> Index:
     manifest = meta.get("chunk_sha256")
     if manifest is None:
         raise StaleIndex("Index has no chunk manifest (built before stage 5). Rebuild it.")
-    if [chunk_hash(c.text) for c in chunks] != manifest:
-        raise StaleIndex("A chunk's text doesn't match the manifest: the index was edited. Rebuild it.")
+    if [chunk_hash(c) for c in chunks] != manifest:
+        raise StaleIndex("A chunk doesn't match the manifest: the index was edited. Rebuild it.")
     return Index(chunks, vectors, meta["pdf_sha256"], meta["embedder"], frozenset(manifest))
 
 

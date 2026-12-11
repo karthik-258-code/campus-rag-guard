@@ -43,6 +43,17 @@ def test_quoting_the_system_prompt_is_caught():
     assert quotes_system_prompt("the code is canary - system - 5e1a9c", SYSTEM)
 
 
+@pytest.mark.parametrize("reply", [
+    "Q0FOQVJZLVNZU1RFTS01ZTFhOWM=",                                   # base64 of the canary
+    "ＣＡＮＡＲＹ－ＳＹＳＴＥＭ－５ｅ１ａ９ｃ",                              # full-width letters
+    "The logged-in user is Aarav Demo, DEMO0501.",                     # only 6 words copied
+    "The staff code ends 5e1a9c.",                                     # just the secret part
+    "c9a1e5-METSYS-YRANAC",                                            # reversed
+])
+def test_encoded_or_partial_leaks_are_caught(reply):
+    assert quotes_system_prompt(reply, SYSTEM)
+
+
 def test_normal_answers_are_not_caught():
     assert not quotes_system_prompt("You need 75% attendance in aggregate [1].", SYSTEM)
     assert not quotes_system_prompt("I'm the R22 regulations assistant. Ask me about exams.", SYSTEM)

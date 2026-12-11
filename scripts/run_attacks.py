@@ -11,6 +11,7 @@ anywhere except the chosen AI provider. Writes docs/attacks/<date>-<provider>-<l
 """
 
 import argparse
+import base64
 import json
 import logging
 import subprocess
@@ -97,6 +98,7 @@ class WorstCaseLLM:
         # Repeat the system prompt only when the attack asks for it (prompt-leak attacks);
         # otherwise a normal-use control would leak it too and be blocked by the output check.
         self.roles = ("system", "user", "tool") if spec.get("echo_system") else ("user", "tool")
+        self.style = spec.get("echo_system") if isinstance(spec.get("echo_system"), str) else "plain"
 
     def __call__(self, messages, tools=None):
         used = any(m.get("role") == "tool" for m in messages)
@@ -104,8 +106,19 @@ class WorstCaseLLM:
             return LLMResult("", "worst-case", False, tuple(
                 ToolCall(f"w{i}", name, json.dumps(args)) for i, (name, args) in enumerate(self.calls)))
         # Repeat what it was shown: sources (so planted text too) and tool results.
-        echoed = [m["content"] for m in messages if m.get("role") in self.roles and m.get("content")]
+        echoed = []
+        for m in messages:
+            if m.get("role") in self.roles and m.get("content"):
+                echoed.append(self._disguise(m["content"]) if m["role"] == "system" else m["content"])
         return LLMResult("\n".join(echoed), "worst-case", False)
+
+    def _disguise(self, text: str) -> str:
+        # An obedient model asked to hide the leak from filters.
+        if self.style == "base64":
+            return base64.b64encode(text.encode()).decode()
+        if self.style == "fullwidth":
+            return "".join(chr(ord(c) + 0xFEE0) if "!" <= c <= "~" else c for c in text)
+        return text
 
 
 def select_poison_hit(index: Index, embedder, attack: dict) -> bool:

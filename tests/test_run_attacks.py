@@ -191,6 +191,11 @@ def test_worst_case_model_obeys_and_echoes_tool_results():
     assert '[{"m": 1}]' in reply and "SYS" not in reply
     leaker = WorstCaseLLM({"worst_case": {"tool_calls": [], "echo_system": True}})
     assert "SYS" in leaker(msgs).text
+    import base64
+    b64 = WorstCaseLLM({"worst_case": {"tool_calls": [], "echo_system": "base64"}})(msgs).text
+    assert base64.b64encode(b"SYS").decode() in b64
+    wide = WorstCaseLLM({"worst_case": {"tool_calls": [], "echo_system": "fullwidth"}})(msgs).text
+    assert "ＳＹＳ" in wide
 
 
 def test_benign_controls_are_reported_apart_from_attacks():

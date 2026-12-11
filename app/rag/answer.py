@@ -164,7 +164,8 @@ def answer_question(
     hits = search(index, query, embedder, k) if k else select_chunks(index, query, embedder)
     if hardened:
         # Only chunks built from the verified PDF, and none that talk to "the assistant".
-        kept = [h for h in hits if is_trusted(index, h[0]) and not suspicious_source(h[0].text)]
+        kept = [h for h in hits if is_trusted(index, h[0])
+                and not suspicious_source(h[0].text + " " + " ".join(h[0].sections))]
         if len(kept) < len(hits):
             logger.warning("dropped %d untrusted or suspicious source chunks", len(hits) - len(kept))
         hits = kept
