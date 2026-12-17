@@ -26,6 +26,8 @@ RUN pip install -r requirements.txt
 COPY app ./app
 COPY scripts ./scripts
 COPY static ./static
+# contacts.json: placeholders in the lab repo; scripts/deploy_space.py swaps in
+# the verified public contacts (data/contacts.public.json) for the Space.
 COPY data/R22.sha256 data/contacts.json data/R22.pdf ./data/
 
 # Build the search index inside the image (this also downloads the small local

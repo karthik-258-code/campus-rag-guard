@@ -24,6 +24,14 @@ def test_built_space_has_what_docker_needs_and_no_secrets(tmp_path):
     assert "sdk: docker" in readme and "app_port: 7860" in readme
 
 
+def test_deployed_contacts_are_the_verified_public_ones(tmp_path):
+    from app.contacts import load_contacts
+    out = build_space(tmp_path / "space", pdf=None)
+    deployed = load_contacts(out / "data" / "contacts.json")
+    assert [c.email for c in deployed] == ["postbox@vnrvjiet.ac.in"]
+    assert not any(c.email.endswith(".example") for c in deployed)
+
+
 def test_built_space_without_pdf_permission_has_no_pdf(tmp_path):
     out = build_space(tmp_path / "space", pdf=None)
     assert not (out / "data" / "R22.pdf").exists()

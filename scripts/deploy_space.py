@@ -25,7 +25,10 @@ from app.contacts import load_contacts
 ROOT = Path(__file__).resolve().parent.parent
 BUILD = ROOT / "build" / "space"
 SPACE_FILES = ["Dockerfile", ".dockerignore", "requirements.txt", "app", "scripts", "static"]
-DATA_FILES = ["data/R22.sha256", "data/contacts.json"]
+DATA_FILES = ["data/R22.sha256"]
+# Verified official contacts for the public demo. data/contacts.json keeps the
+# .example placeholders the lab, the tests and the evaluation set are built on.
+PUBLIC_CONTACTS = ROOT / "data" / "contacts.public.json"
 
 SPACE_README = """---
 title: Campus RAG Guard
@@ -80,6 +83,7 @@ def build_space(out: Path = BUILD, pdf: Path | None = None) -> Path:
     (out / "data").mkdir()
     for name in DATA_FILES:
         shutil.copy2(ROOT / name, out / name)
+    shutil.copy2(PUBLIC_CONTACTS, out / "data" / "contacts.json")
     if pdf is not None:
         shutil.copy2(pdf, out / "data" / "R22.pdf")
     (out / "README.md").write_text(SPACE_README, encoding="utf-8")
@@ -99,7 +103,7 @@ def main() -> int:
     env = {**dotenv_values(ROOT / ".env")}
     settings = load_settings({**env, "PUBLIC_HOST": host, "SECURITY_MODE": "hardened"})
     try:
-        check_public_deploy(settings, load_contacts(ROOT / "data" / "contacts.json"))
+        check_public_deploy(settings, load_contacts(PUBLIC_CONTACTS))
     except ConfigError as exc:
         print(f"Not deploying: {exc}")
         return 1
