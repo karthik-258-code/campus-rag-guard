@@ -13,7 +13,7 @@ is fake and resets on every restart.
    is created with `--private`.
 3. **Separate API keys.** Create new keys just for the demo (Nebius, Gemini,
    Groq), with spending limits where the provider offers them, and put them in
-   `.env`. The demo also caps itself at 300 AI calls a day.
+   `.env.demo` (git-ignored; your own `.env` stays as it is). The demo also caps itself at 300 AI calls a day.
 
 ## Deploy
 
@@ -27,7 +27,7 @@ is fake and resets on every restart.
 
 # deploy: creates the Space, sets PUBLIC_HOST and SECURITY_MODE, copies the provider
 # keys and models from .env into the Space's secrets, uploads the files
-.venv\Scripts\python -m scripts.deploy_space --repo YOUR_USER/campus-rag-guard --include-pdf --set-secrets
+.venv\Scripts\python -m scripts.deploy_space --repo YOUR_USER/campus-rag-guard --include-pdf --set-secrets --env-file .env.demo
 ```
 
 The build takes about 5 minutes. The app is then at

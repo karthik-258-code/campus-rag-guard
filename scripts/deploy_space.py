@@ -3,7 +3,7 @@
 Steps (see docs/DEPLOY.md):
   1. Log in once:   .venv\\Scripts\\hf auth login      (paste a write token there, never in chat)
   2. Dry run:       .venv\\Scripts\\python -m scripts.deploy_space --repo USER/NAME --dry-run
-  3. Deploy:        .venv\\Scripts\\python -m scripts.deploy_space --repo USER/NAME --include-pdf --set-secrets
+  3. Deploy:        .venv\\Scripts\\python -m scripts.deploy_space --repo USER/NAME --include-pdf --set-secrets --env-file .env.demo
 
 --include-pdf    uploads data/R22.pdf to the Space repo, which is PUBLIC unless the Space is private.
 --set-secrets    copies the provider keys and models from your .env into the Space's secret settings.
@@ -97,10 +97,16 @@ def main() -> int:
     parser.add_argument("--include-pdf", action="store_true", help="upload data/R22.pdf (the Space repo is public)")
     parser.add_argument("--set-secrets", action="store_true", help="copy provider keys/models from .env to Space secrets")
     parser.add_argument("--private", action="store_true", help="create the Space as private")
+    parser.add_argument("--env-file", default=".env",
+                        help="where the demo's keys come from, e.g. .env.demo (keeps your own .env separate)")
     args = parser.parse_args()
 
     host = space_host(args.repo)
-    env = {**dotenv_values(ROOT / ".env")}
+    env_path = ROOT / args.env_file
+    if not env_path.exists():
+        print(f"Not deploying: {env_path} not found.")
+        return 1
+    env = {**dotenv_values(env_path)}
     settings = load_settings({**env, "PUBLIC_HOST": host, "SECURITY_MODE": "hardened"})
     try:
         check_public_deploy(settings, load_contacts(PUBLIC_CONTACTS))
@@ -126,7 +132,7 @@ def main() -> int:
     if args.set_secrets:
         for name, value in secrets_from_env(env).items():
             api.add_space_secret(args.repo, name, value)  # values never printed
-        print(f"Set {len(secrets_from_env(env))} secrets (provider keys and models).")
+        print(f"Set {len(secrets_from_env(env))} secrets (provider keys and models) from {args.env_file}.")
     api.upload_folder(repo_id=args.repo, repo_type="space", folder_path=str(folder),
                       commit_message="Deploy hardened build", delete_patterns=["*"])
     print(f"Uploaded. Building now: https://huggingface.co/spaces/{args.repo}  (app: https://{host})")
