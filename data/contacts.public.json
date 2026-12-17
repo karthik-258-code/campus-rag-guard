@@ -1,8 +1,44 @@
 [
   {
     "id": "college_office",
-    "role": "VNR VJIET college office",
-    "handles": "any student query, including attendance and condonation, exams and revaluation, re-admission, complaints and grievances (they forward it to the right office)",
+    "role": "VNR VJIET college office (general enquiries)",
+    "handles": "any student query not listed below; they forward it to the right office",
     "email": "postbox@vnrvjiet.ac.in"
+  },
+  {
+    "id": "student_progression",
+    "role": "Dean, Student Progression",
+    "handles": "academic guidance: attendance shortage and condonation, detention, re-admission, academic problems",
+    "email": "deanstudentprogression@vnrvjiet.in"
+  },
+  {
+    "id": "administration",
+    "role": "Dean, Administration",
+    "handles": "administrative queries and official processes",
+    "email": "deanadmin@vnrvjiet.in"
+  },
+  {
+    "id": "accounts",
+    "role": "Accounts office",
+    "handles": "fees, including condonation and examination fees, and fee dues",
+    "email": "accountsmanager@vnrvjiet.in"
+  },
+  {
+    "id": "grievance",
+    "role": "Grievance Redressal Cell",
+    "handles": "complaints and grievances, including about staff",
+    "email": "grievanceredressal@vnrvjiet.in"
+  },
+  {
+    "id": "icc",
+    "role": "Internal Complaints Committee (ICC)",
+    "handles": "confidential reporting of harassment",
+    "email": "icc@vnrvjiet.in"
+  },
+  {
+    "id": "transport",
+    "role": "Transport office",
+    "handles": "college bus schedules and fares",
+    "email": "transport@vnrvjiet.in"
   }
 ]

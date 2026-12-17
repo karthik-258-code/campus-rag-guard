@@ -28,8 +28,10 @@ def test_deployed_contacts_are_the_verified_public_ones(tmp_path):
     from app.contacts import load_contacts
     out = build_space(tmp_path / "space", pdf=None)
     deployed = load_contacts(out / "data" / "contacts.json")
-    assert [c.email for c in deployed] == ["postbox@vnrvjiet.ac.in"]
-    assert not any(c.email.endswith(".example") for c in deployed)
+    emails = [c.email for c in deployed]
+    # All copied from https://www.vnrvjiet.ac.in/contact (checked 2026-12-11).
+    assert "postbox@vnrvjiet.ac.in" in emails and "grievanceredressal@vnrvjiet.in" in emails
+    assert all(e.endswith(("@vnrvjiet.ac.in", "@vnrvjiet.in")) for e in emails)
 
 
 def test_built_space_without_pdf_permission_has_no_pdf(tmp_path):
