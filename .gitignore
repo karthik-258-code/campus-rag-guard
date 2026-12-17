@@ -10,8 +10,8 @@
 __pycache__/
 .pytest_cache/
 
-# The regulations PDF and the search index built from it
-data/R22.pdf
+# The search index built from the PDF (the PDF itself is public and committed,
+# so hosts like Render can build the image from the repo)
 data/index/
 
 # Assistant scratch files and plan ledgers

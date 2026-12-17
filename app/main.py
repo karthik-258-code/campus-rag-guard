@@ -152,6 +152,11 @@ def create_app(
             host = urlsplit("//" + request.headers.get("host", "")).hostname
             origin = request.headers.get("origin")
             refused = host not in allowed_hosts or (origin is not None and urlsplit(origin).hostname not in allowed_hosts)
+            # The hosting platform's health checker may call us by an internal address.
+            # /api/health reveals nothing private and changes nothing, so it's always allowed
+            # (except in lab mode, which stays this-machine-only for everything).
+            if not local_only and request.method == "GET" and request.url.path == "/api/health":
+                refused = False
             if local_only:
                 forwarded = "x-forwarded-for" in request.headers or "forwarded" in request.headers
                 refused = refused or forwarded or request.client is None or request.client.host not in LOCAL_ADDRESSES
@@ -306,7 +311,7 @@ def build_app() -> FastAPI:
             "Run: .venv\\Scripts\\python -m scripts.build_index"
         ) from None
     try:
-        contacts = load_contacts(CONTACTS_FILE)
+        contacts = load_contacts(settings.contacts_path)
         check_public_deploy(settings, contacts)
     except (ContactsError, ConfigError) as exc:
         raise SystemExit(f"Refusing to start: {exc}") from None

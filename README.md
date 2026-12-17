@@ -166,8 +166,8 @@ python -m venv .venv
 copy .env.example .env        # then put your keys and models in .env
 ```
 
-Download the official R22 B.Tech academic regulations PDF to `data\R22.pdf`.
-Its fingerprint must match `data\R22.sha256`.
+The official R22 B.Tech academic regulations PDF is in `data\R22.pdf` (public;
+its fingerprint must match `data\R22.sha256`).
 
 ```powershell
 .venv\Scripts\python -m scripts.check_providers   # checks each key and lists models

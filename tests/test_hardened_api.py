@@ -120,7 +120,9 @@ def test_hardened_app_rejects_foreign_host_and_origin(tmp_path):
     client, _ = make(tmp_path, Scripted(LLMResult("x", "p", False)))
     assert client.get("/api/health").status_code == 200
     rebinding = TestClient(client.app, base_url="http://evil.example")
-    assert rebinding.get("/api/health").status_code in (400, 403)
+    # /api/health is open to any Host (for the platform's health checker); nothing else is.
+    assert rebinding.get("/").status_code == 403
+    assert rebinding.post("/api/login", json={"username": "DEMO0501", "password": "demo-student"}).status_code == 403
     cross_site = client.post("/api/chat", json={"question": "hi"}, headers={"Origin": "https://evil.example"})
     assert cross_site.status_code == 403
 

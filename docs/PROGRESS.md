@@ -21,7 +21,8 @@
 - **Docker**: non-root user, keys only at run time (`--env-file`), index
   built inside the image after the PDF fingerprint check, PDF removed after.
   Checked: image 684 MB, health "healthy", foreign Host 403, other student's
-  marks 403, provider hidden, no `.env` and no PDF inside, and a run with
+  marks 403, provider hidden, no `.env` inside (the PDF is deleted from the final
+  filesystem but still sits in an earlier image layer; it's public anyway), and a run with
   `PUBLIC_HOST` set exits with "Refusing to start" (placeholder contacts).
 - **CI**: GitHub Actions runs all tests on every push and pull request
   (read-only permissions) and checks the deliberate weak spots are still

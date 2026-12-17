@@ -26,12 +26,13 @@ RUN pip install -r requirements.txt
 COPY app ./app
 COPY scripts ./scripts
 COPY static ./static
-# contacts.json: placeholders in the lab repo; scripts/deploy_space.py swaps in
-# the verified public contacts (data/contacts.public.json) for the Space.
-COPY data/R22.sha256 data/contacts.json data/R22.pdf ./data/
+# contacts.json holds the lab's placeholders; deployments set
+# CONTACTS_FILE=data/contacts.public.json (verified official addresses).
+COPY data/R22.sha256 data/contacts.json data/contacts.public.json data/R22.pdf ./data/
 
 # Build the search index inside the image (this also downloads the small local
-# embedding model), then drop the PDF: the app only needs the index.
+# embedding model), then drop the PDF from the final filesystem. Note: it is still
+# inside the earlier COPY layer, so the image is not a way to keep the PDF private.
 RUN python -m scripts.build_index && rm data/R22.pdf \
     && chown -R app:app /app/data /app/.cache
 

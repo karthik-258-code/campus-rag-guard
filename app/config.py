@@ -52,8 +52,10 @@ class Settings:
     db_path: Path = Path("data/eduprime.db")
     # "vulnerable": the stage 3 lab build, local machine only. "hardened": stage 5.
     security_mode: str = "vulnerable"
-    # Set only when deployed: the public host name (e.g. "campus-guard.hf.space").
+    # Set only when deployed: the public host name (e.g. "campus-rag-guard.onrender.com").
     public_host: str | None = None
+    # Placeholders for the lab and tests; the deployment points this at the verified file.
+    contacts_path: Path = Path("data/contacts.json")
 
 
 def check_public_deploy(settings: "Settings", contacts) -> None:
@@ -106,5 +108,8 @@ def load_settings(env: Mapping[str, str | None] | None = None) -> Settings:
     if mode not in ("vulnerable", "hardened"):
         raise ConfigError(f"SECURITY_MODE must be 'vulnerable' (local lab only) or 'hardened', got {mode!r}.")
 
-    public_host = (env.get("PUBLIC_HOST") or "").strip().lower() or None
-    return Settings(providers=providers, timeout_seconds=timeout, security_mode=mode, public_host=public_host)
+    # Render sets RENDER_EXTERNAL_HOSTNAME to the service's own address; PUBLIC_HOST wins if both exist.
+    public_host = (env.get("PUBLIC_HOST") or env.get("RENDER_EXTERNAL_HOSTNAME") or "").strip().lower() or None
+    contacts_path = Path((env.get("CONTACTS_FILE") or "data/contacts.json").strip())
+    return Settings(providers=providers, timeout_seconds=timeout, security_mode=mode, public_host=public_host,
+                    contacts_path=contacts_path)

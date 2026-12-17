@@ -1,0 +1,30 @@
+# Render Blueprint: the public demo (hardened build only), on Render's free plan.
+# New > Blueprint in the Render dashboard, pick this repo, then type the six
+# provider values into the form. Keys marked "sync: false" never live in this repo.
+services:
+  - type: web
+    name: campus-rag-guard
+    runtime: docker
+    plan: free
+    region: singapore
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: SECURITY_MODE
+        value: hardened
+      - key: CONTACTS_FILE
+        value: data/contacts.public.json
+      # Render sets RENDER_EXTERNAL_HOSTNAME itself; the app uses it as its public host.
+      - key: NEBIUS_API_KEY
+        sync: false
+      - key: NEBIUS_MODEL
+        value: Qwen/Qwen3-30B-A3B-Instruct-2507
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: GEMINI_MODEL
+        value: gemini-3.5-flash
+      - key: GROQ_API_KEY
+        sync: false
+      - key: GROQ_MODEL
+        value: qwen/qwen3.8-27b

@@ -1,4 +1,30 @@
-# Deploying to Hugging Face Spaces
+# Deploying
+
+## Render (free; used for the live demo)
+
+`render.yaml` describes the service: Docker, free plan, hardened mode, the
+verified contacts file, health check on `/api/health`. Render builds the image
+from this repo and redeploys on every push to `main`.
+
+1. Sign up at https://render.com with **GitHub** (no credit card).
+2. **New → Blueprint**, pick `campus-rag-guard`, keep the branch `main`.
+3. The form asks for the three values marked `sync: false`. Paste the demo keys
+   from `.env.demo`: `NEBIUS_API_KEY`, `GEMINI_API_KEY`, `GROQ_API_KEY`. The model
+   names are already filled in.
+4. **Apply**. The first build takes about 5–10 minutes.
+
+Render sets `RENDER_EXTERNAL_HOSTNAME` (e.g. `campus-rag-guard.onrender.com`);
+the app accepts that host only, uses Secure cookies, and refuses to start if it
+isn't hardened or the contacts aren't real.
+
+Free plan limits: the service sleeps after 15 minutes without visitors and
+takes about a minute to wake; 750 instance hours a month. Open it a minute
+before a demo.
+
+Rotate a key: Render dashboard → the service → Environment → edit the value
+(the service restarts).
+
+## Hugging Face Spaces (needs PRO for Docker Spaces)
 
 The public demo runs the **hardened** build in a Docker Space. All student data
 is fake and resets on every restart.
