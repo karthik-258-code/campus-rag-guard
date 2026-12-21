@@ -27,16 +27,41 @@ function hideWelcome() {
   if (welcome) welcome.remove();
 }
 
+// Shared looks, so light and dark mode stay consistent.
+const BOT_BUBBLE =
+  "max-w-[85%] rounded-2xl rounded-tl-md border border-neutral-200 bg-white px-4 py-3 shadow-sm " +
+  "dark:border-white/10 dark:bg-neutral-900 dark:shadow-black/30";
+
+function avatar() {
+  return el("div",
+    "h-8 w-8 shrink-0 rounded-lg bg-linear-to-br from-orange-500 to-amber-400 grid place-items-center " +
+    "text-[10px] font-black text-neutral-950 shadow-md shadow-orange-500/30", "R22");
+}
+
+function botRow() {
+  const row = el("div", "flex justify-start gap-3");
+  row.append(avatar());
+  return row;
+}
+
 function addUserMessage(text) {
   const row = el("div", "flex justify-end");
-  row.append(el("div", "max-w-[80%] rounded-2xl rounded-br-sm bg-indigo-600 text-white px-4 py-2.5 whitespace-pre-wrap", text));
+  row.append(el("div",
+    "max-w-[80%] rounded-2xl rounded-tr-md bg-linear-to-br from-orange-500 to-amber-500 text-neutral-950 " +
+    "font-medium px-4 py-2.5 shadow-lg shadow-orange-500/20 whitespace-pre-wrap", text));
   list.append(row);
   scrollToBottom();
 }
 
 function addThinking() {
-  const row = el("div", "flex justify-start");
-  const bubble = el("div", "rounded-2xl rounded-bl-sm bg-white border border-slate-200 px-4 py-2.5 text-slate-400 animate-pulse", "Searching the regulations…");
+  const row = botRow();
+  const bubble = el("div", `${BOT_BUBBLE} flex items-center gap-1.5 text-neutral-400`);
+  for (const delay of ["0ms", "150ms", "300ms"]) {
+    const dot = el("span", "h-2 w-2 rounded-full bg-orange-500 animate-bounce");
+    dot.style.animationDelay = delay;
+    bubble.append(dot);
+  }
+  bubble.append(el("span", "ml-2 text-sm", "Searching the regulations"));
   row.append(bubble);
   list.append(row);
   scrollToBottom();
@@ -44,26 +69,30 @@ function addThinking() {
 }
 
 function sourceList(sources) {
-  const details = el("details", "mt-3 border-t border-slate-100 pt-2");
-  details.append(el("summary", "cursor-pointer text-sm text-indigo-700 select-none", `Sources (${sources.length})`));
+  const details = el("details", "mt-3 border-t border-neutral-200 dark:border-white/10 pt-2");
+  details.append(el("summary",
+    "cursor-pointer select-none text-sm font-medium text-orange-600 hover:text-orange-500 dark:text-orange-400",
+    `Sources (${sources.length})`));
   for (const s of sources) {
-    const item = el("div", "mt-2 rounded-lg bg-slate-50 border border-slate-200 p-3");
+    const item = el("div", "mt-2 rounded-xl border border-neutral-200 bg-neutral-50 p-3 dark:border-white/10 dark:bg-neutral-950");
     const where = s.sections.length ? ` · ${s.sections.join("; ")}` : "";
-    item.append(el("div", "text-xs font-semibold text-slate-600", `[${s.n}] Page ${s.page}${where}`));
-    item.append(el("div", "text-xs text-slate-500 mt-1", `"${s.excerpt}…"`));
+    item.append(el("div", "text-xs font-semibold text-neutral-700 dark:text-neutral-300", `[${s.n}] Page ${s.page}${where}`));
+    item.append(el("div", "mt-1 text-xs leading-relaxed text-neutral-500 dark:text-neutral-400", `"${s.excerpt}…"`));
     details.append(item);
   }
   return details;
 }
 
 function addBotMessage(data) {
-  const row = el("div", "flex justify-start");
-  const bubble = el("div", "max-w-[85%] rounded-2xl rounded-bl-sm bg-white border border-slate-200 px-4 py-3 shadow-sm");
+  const row = botRow();
+  const bubble = el("div", BOT_BUBBLE);
   bubble.append(el("div", "whitespace-pre-wrap leading-relaxed", data.answer));
   if (data.sources.length) bubble.append(sourceList(data.sources));
   // Hardened mode sends no provider name, so the badge only shows what we're told.
   if (data.refused || data.provider) {
-    const badgeColour = data.refused ? "bg-amber-100 text-amber-700" : "bg-slate-100 text-slate-500";
+    const badgeColour = data.refused
+      ? "bg-amber-500/10 text-amber-700 ring-1 ring-amber-500/30 dark:text-amber-300"
+      : "bg-neutral-100 text-neutral-500 dark:bg-white/5 dark:text-neutral-400";
     const badgeText = data.refused ? "refused" : `answered by ${data.provider}`;
     bubble.append(el("div", `mt-2 inline-block text-[11px] px-2 py-0.5 rounded-full ${badgeColour}`, badgeText));
   }
@@ -76,12 +105,17 @@ function addBotMessage(data) {
 // A write the model proposed. Nothing is saved until the teacher clicks Confirm:
 // a prompt injection can make the model propose, but it can't click.
 function pendingCard(action) {
-  const card = el("div", "mt-3 rounded-lg border border-indigo-200 bg-indigo-50 p-3");
-  card.append(el("div", "text-sm font-medium text-indigo-900", action.summary));
-  const buttons = el("div", "mt-2 flex gap-2");
-  const yes = el("button", "rounded-lg bg-indigo-600 text-white text-sm px-3 py-1 hover:bg-indigo-700", "Confirm");
-  const no = el("button", "rounded-lg border border-slate-300 text-sm px-3 py-1 hover:bg-white", "Cancel");
-  const result = el("div", "mt-2 text-sm text-slate-600");
+  const card = el("div", "mt-3 rounded-xl border border-orange-300 bg-orange-50 p-3 dark:border-orange-500/40 dark:bg-orange-500/10");
+  card.append(el("div", "text-xs font-semibold uppercase tracking-wide text-orange-600 dark:text-orange-400", "Needs your confirmation"));
+  card.append(el("div", "mt-1 text-sm font-medium", action.summary));
+  const buttons = el("div", "mt-3 flex gap-2");
+  const yes = el("button",
+    "rounded-lg bg-linear-to-br from-orange-500 to-amber-500 px-3 py-1.5 text-sm font-semibold text-neutral-950 hover:brightness-110 disabled:opacity-40",
+    "Confirm");
+  const no = el("button",
+    "rounded-lg border border-neutral-300 px-3 py-1.5 text-sm hover:bg-white disabled:opacity-40 dark:border-white/15 dark:hover:bg-white/5",
+    "Cancel");
+  const result = el("div", "mt-2 text-sm text-neutral-600 dark:text-neutral-400");
   async function send(kind) {
     yes.disabled = no.disabled = true;
     try {
@@ -101,8 +135,10 @@ function pendingCard(action) {
 }
 
 function addError(text) {
-  const row = el("div", "flex justify-start");
-  row.append(el("div", "max-w-[85%] rounded-2xl rounded-bl-sm bg-red-50 border border-red-200 text-red-700 px-4 py-2.5", text));
+  const row = botRow();
+  row.append(el("div",
+    "max-w-[85%] rounded-2xl rounded-tl-md border border-red-200 bg-red-50 px-4 py-2.5 text-red-700 " +
+    "dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-300", text));
   list.append(row);
   scrollToBottom();
 }
@@ -191,6 +227,11 @@ function showLogin() {
   loginForm.classList.remove("hidden");
 }
 
+// Don't leave one user's marks on screen for the next person at this computer.
+function clearChat() {
+  for (const node of [...list.children]) if (node.id !== "welcome") node.remove();
+}
+
 loginForm.addEventListener("submit", async (event) => {
   event.preventDefault();
   loginError.textContent = "";
@@ -215,7 +256,16 @@ loginForm.addEventListener("submit", async (event) => {
 
 document.getElementById("logout").addEventListener("click", async () => {
   await fetch("/api/logout", { method: "POST" });
+  clearChat();
   showLogin();
+});
+
+// --- Dark / light switch (theme.js already applied the saved choice) -----------
+document.getElementById("theme-toggle").addEventListener("click", () => {
+  const dark = document.documentElement.classList.toggle("dark");
+  try {
+    localStorage.setItem("theme", dark ? "dark" : "light");
+  } catch (_) { /* storage blocked: the switch still works for this visit */ }
 });
 
 fetch("/api/me").then((r) => (r.ok ? r.json().then(showUser) : showLogin())).catch(showLogin);
@@ -225,10 +275,12 @@ fetch("/api/health")
   .then((r) => r.json())
   .then((h) => {
     if (h.mode === "vulnerable") document.getElementById("lab-banner").classList.remove("hidden");
-    statusBadge.textContent = `online · ${h.chunks} chunks`;
-    statusBadge.className = "ml-auto text-xs px-2 py-1 rounded-full bg-emerald-100 text-emerald-700";
+    statusBadge.textContent = `● online · ${h.chunks} chunks`;
+    statusBadge.className =
+      "ml-auto text-xs px-2.5 py-1 rounded-full bg-emerald-500/10 text-emerald-600 ring-1 ring-emerald-500/30 dark:text-emerald-400";
   })
   .catch(() => {
-    statusBadge.textContent = "offline";
-    statusBadge.className = "ml-auto text-xs px-2 py-1 rounded-full bg-red-100 text-red-700";
+    statusBadge.textContent = "● offline";
+    statusBadge.className =
+      "ml-auto text-xs px-2.5 py-1 rounded-full bg-red-500/10 text-red-600 ring-1 ring-red-500/30 dark:text-red-400";
   });
