@@ -7,7 +7,16 @@
   code allowlist, 50-question evaluation, grader, runner.
 - Still open: screenshot at `docs/screenshot.png`.
 
-## Stage 6, part 1 (2026-12-11): ready to deploy, not deployed
+## Stage 6, part 2 (2026-12-11): live at https://campus-rag-guard.onrender.com
+
+Render free plan (Hugging Face Docker Spaces now need PRO: 402 on create).
+Checked from outside: hardened, 109 chunks; HTTP redirects to HTTPS;
+cross-site POST 403; injection refused; cookie HttpOnly + Secure +
+SameSite=Strict; DEMO0503's own attendance (60%) answered; provider hidden;
+other student's marks 403; no private note; real contacts, no placeholders.
+Demo-only keys (`.env.demo`), set in Render's dashboard.
+
+## Stage 6, part 1 (2026-12-11): ready to deploy
 
 - **Rate limits** (`app/ratelimit.py`): 10 chats/minute per session (or
   address), 10 logins per 5 minutes per address, 300 AI calls/day in total

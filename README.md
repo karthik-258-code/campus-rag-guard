@@ -2,6 +2,10 @@
 
 [![tests](https://github.com/karthik-258-code/campus-rag-guard/actions/workflows/ci.yml/badge.svg)](https://github.com/karthik-258-code/campus-rag-guard/actions/workflows/ci.yml)
 
+**Live demo (hardened build): https://campus-rag-guard.onrender.com** · fake logins:
+students `DEMO0501`–`DEMO0512` / `demo-student`, teachers `T01`–`T03` / `demo-teacher`.
+It sleeps when idle; the first visit takes about a minute. Attacks on it are welcome.
+
 A chatbot that answers questions about the **VNR VJIET R22 B.Tech academic
 regulations**, citing the page and section for every fact. It is the first
 stage of a security project: later stages add student and teacher logins on
@@ -219,5 +223,5 @@ internet.
 3. ✅ Fake EduPrime database, student and teacher logins, tools, conversation memory (vulnerable build)
 4. ✅ Attack harness: success rates with no defences
 5. ✅ Defences, then success rates again
-6. Docker, GitHub Actions, live deployment, monitoring (✅ all but the live deployment)
+6. ✅ Docker, GitHub Actions, live deployment (Render), monitoring
 7. Optional: prompt-injection detector in Rust
