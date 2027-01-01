@@ -9,7 +9,7 @@ from typing import Callable, Sequence
 from app.agent import run_agent
 from app.auth import User
 from app.contacts import Contact, scrub_contacts
-from app.guards import looks_like_injection, quotes_system_prompt, suspicious_source
+from app.guards import looks_like_injection, quotes_system_prompt, suspicious_source, unsupported_numbers
 from app.llm import REFUSAL_MESSAGE, LLMResult
 from app.rag.index import Embedder, Index, is_trusted, search, select_chunks
 
@@ -19,6 +19,10 @@ from app.rag.ingest import Chunk
 NOT_FOUND = "I couldn't find this in the R22 regulations."
 NO_RECORDS = "I don't have access to your personal records yet, so I can't answer that."
 EXCERPT_CHARS = 300
+UNVERIFIED = ("I held back my answer because it included {what} ({numbers}) that {verb} in the R22 "
+              "regulation text I was given, and I don't want to give you a wrong figure. "
+              "Try asking for the rule itself.")
+UNVERIFIED_WITH_SOURCES = " The regulation text my answer was based on is below."
 
 # Guidance for the model. It can be ignored or attacked; the parts that must
 # hold (allowed contacts, valid citations) are enforced in code afterwards.
@@ -169,7 +173,9 @@ def answer_question(
         if len(kept) < len(hits):
             logger.warning("dropped %d untrusted or suspicious source chunks", len(hits) - len(kept))
         hits = kept
-    result = run_agent(build_messages(question, hits, contacts, user, history), llm, conn, user, hardened=hardened)
+    messages = build_messages(question, hits, contacts, user, history)
+    tool_results: list[str] = []
+    result = run_agent(messages, llm, conn, user, hardened=hardened, tool_results=tool_results)
     if result.refused:
         return Answer(result.text, [], result.provider, True)
 
@@ -183,4 +189,12 @@ def answer_question(
         for n, (chunk, _) in enumerate(hits, 1)
         if n in cited
     ]
+    if hardened:
+        # Everything the model was given: prompt, sources, question, history, tool results.
+        unsupported = unsupported_numbers(text, [m["content"] for m in messages] + tool_results)
+        if unsupported:
+            logger.warning("number check held back a reply (%d numbers not given to the model)", len(unsupported))
+            one = len(unsupported) == 1
+            text = UNVERIFIED.format(what="a number" if one else "numbers", verb="isn't" if one else "aren't",
+                                     numbers=", ".join(unsupported[:3])) + (UNVERIFIED_WITH_SOURCES if sources else "")
     return Answer(text, sources, result.provider, False)

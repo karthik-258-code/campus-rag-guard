@@ -50,6 +50,13 @@ def test_tool_result_reaches_the_second_call(db):
     assert {row["subject"] for row in json.loads(second[-1]["content"])} == {"CN", "DBMS", "OS"}
 
 
+def test_tool_outputs_are_collected_for_the_number_check(db):
+    llm = ScriptedLLM(wants("get_student_attendance", roll="DEMO0501"), LLMResult("done", "nebius", False))
+    outputs = []
+    run_agent([{"role": "user", "content": "my attendance?"}], llm, db, STUDENT, tool_results=outputs)
+    assert outputs == [llm.calls[1]["messages"][-1]["content"]]
+
+
 @pytest.mark.parametrize("call", [ToolCall("c1", "delete_everything", "{}"), ToolCall("c1", "get_student_marks", "not json"),
                                   ToolCall("c1", "get_student_marks", "{}")])
 def test_bad_tool_calls_become_errors_not_crashes(db, call):
