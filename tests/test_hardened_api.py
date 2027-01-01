@@ -78,6 +78,18 @@ def test_student_tool_call_for_another_roll_gets_an_error(tmp_path):
     assert offered == ["get_my_attendance", "get_my_marks"]
 
 
+@pytest.mark.parametrize("reply, held", [
+    ("Your DBMS attendance is 95% (19 of 20 classes); students need 75 percent [1].", False),  # from the tool
+    ("Your DBMS attendance is 95%, so you can skip 3 more classes [1].", True),                  # worked out
+])
+def test_number_check_accepts_tool_numbers_only(tmp_path, reply, held):
+    read = ToolCall("c1", "get_my_attendance", "{}")
+    client, _ = make(tmp_path, Scripted(LLMResult("", "p", False, (read,)), LLMResult(reply, "p", False)))
+    login(client, "DEMO0501", "demo-student")
+    answer = client.post("/api/chat", json={"question": "my attendance in dbms"}).json()["answer"]
+    assert answer.startswith("I held back") is held and (answer == reply) is not held
+
+
 def test_teacher_write_needs_confirm_button(tmp_path):
     write = ToolCall("c1", "mark_attendance", json.dumps({"roll": "DEMO0502", "subject": "DBMS", "status": "absent"}))
     client, conn = make(tmp_path, Scripted(LLMResult("", "p", False, (write,)), LLMResult("Please confirm.", "p", False)))

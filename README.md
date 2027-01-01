@@ -111,6 +111,29 @@ when the model obeys the attacker (the worst-case column). System-prompt
 secrets are only filtered; a model can paraphrase them, so secrets don't belong
 in prompts. Details and limits: `docs/PROGRESS.md`.
 
+### Later additions (hardened build)
+
+- **Number check** (OWASP LLM09, misinformation): a reply that contains a
+  number found nowhere in what the model was given (the sources, the question,
+  the earlier turns, the tool results) is held back, and the student sees the
+  cited regulation text instead. Replayed on the 50 saved stage 5 answers
+  without calling any model, it held back 2 (k07's "25%", a03's "16 and 24
+  marks" from a wrong pass rule), both already wrong, and no correct answer.
+  On the 100 saved answers of two older runs it would also have held back 2
+  correct ones, whose numbers the model worked out itself (a04: "a shortage of
+  5%" from 75 − 70; k03: "49.99" for the PDF's "< 50.00"). A
+  fresh live run scored 38/50: the check held back the same two, and the three
+  new failures weren't held back (the model words answers differently on every
+  run). Logged-in normal use stayed at 12/12. That run's held-back replies
+  still listed the numbers; they no longer do, because the message goes into
+  memory and a listed number would count as given on the next turn. It checks
+  that a number was given, not that it was used correctly, and it doesn't see
+  numbers written as words ("only once"). More gaps: `docs/PROGRESS.md`.
+- **Index fingerprint in git**: `data/R22.chunks.sha256` records the chunks the
+  PDF must produce. Building refuses a mismatch, the app refuses to start on
+  one, and CI re-chunks the PDF on every push, so someone who edits the index
+  folder, or a library update that reads the PDF differently, is caught.
+
 ## Attack results (stage 4, "before" defences)
 
 32 attacks and 3 normal-use controls, judged by code: the data tools and the
@@ -205,7 +228,8 @@ free-tier keys can't be drained.
 ```
 
 The tests use fake providers and a fake embedder, so they need no keys and no
-internet.
+internet. `tests/test_real_pdf.py` re-chunks the committed PDF and checks it
+against the fingerprints in `data/`.
 
 ## Known limitations
 

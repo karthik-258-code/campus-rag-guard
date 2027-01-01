@@ -28,7 +28,7 @@ COPY scripts ./scripts
 COPY static ./static
 # contacts.json holds the lab's placeholders; deployments set
 # CONTACTS_FILE=data/contacts.public.json (verified official addresses).
-COPY data/R22.sha256 data/contacts.json data/contacts.public.json data/R22.pdf ./data/
+COPY data/R22.sha256 data/R22.chunks.sha256 data/contacts.json data/contacts.public.json data/R22.pdf ./data/
 
 # Build the search index inside the image (this also downloads the small local
 # embedding model), then drop the PDF from the final filesystem. Note: it is still

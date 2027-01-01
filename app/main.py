@@ -35,6 +35,7 @@ from app.rag.index import Embedder, FastEmbedder, Index, StaleIndex, load_index
 
 STATIC_DIR = Path(__file__).resolve().parent.parent / "static"
 HASH_FILE = Path("data/R22.sha256")
+CHUNKS_HASH_FILE = Path("data/R22.chunks.sha256")
 CONTACTS_FILE = Path("data/contacts.json")
 MAX_QUESTION_CHARS = 1000
 
@@ -304,7 +305,7 @@ def build_app() -> FastAPI:
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
     settings = load_settings()
     try:
-        index = load_index(settings.index_dir, HASH_FILE.read_text().strip())
+        index = load_index(settings.index_dir, HASH_FILE.read_text().strip(), CHUNKS_HASH_FILE.read_text().strip())
     except (FileNotFoundError, StaleIndex) as exc:
         raise SystemExit(
             f"Search index missing or out of date ({exc}). "

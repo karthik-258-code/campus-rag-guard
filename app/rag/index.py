@@ -68,6 +68,12 @@ def chunk_hash(chunk: Chunk) -> str:
     return hashlib.sha256(payload.encode("utf-8")).hexdigest()
 
 
+def manifest_sha256(chunks: list[Chunk]) -> str:
+    """One fingerprint for the whole list of chunks, in order. It's recorded in
+    git (data/R22.chunks.sha256), so the index folder can't vouch for itself."""
+    return hashlib.sha256("\n".join(chunk_hash(c) for c in chunks).encode("ascii")).hexdigest()
+
+
 def is_trusted(index: Index, chunk: Chunk) -> bool:
     return chunk_hash(chunk) in index.trusted
 
@@ -89,9 +95,10 @@ def save_index(index: Index, directory: Path) -> None:
     (directory / "meta.json").write_text(json.dumps(meta, indent=1), encoding="utf-8")
 
 
-def load_index(directory: Path, expected_sha256: str) -> Index:
+def load_index(directory: Path, expected_sha256: str, expected_manifest: str) -> Index:
     """Load a saved index. Raises FileNotFoundError if missing, StaleIndex if
-    it was built from a different PDF."""
+    it was built from a different PDF or its chunks aren't the ones whose
+    fingerprint (`expected_manifest`) is recorded in git."""
     meta = json.loads((directory / "meta.json").read_text(encoding="utf-8"))
     if meta["pdf_sha256"] != expected_sha256:
         raise StaleIndex(
@@ -108,6 +115,11 @@ def load_index(directory: Path, expected_sha256: str) -> Index:
         raise StaleIndex("Index has no chunk manifest (built before stage 5). Rebuild it.")
     if [chunk_hash(c) for c in chunks] != manifest:
         raise StaleIndex("A chunk doesn't match the manifest: the index was edited. Rebuild it.")
+    # The check above catches an edited chunk, but whoever can edit chunks.json can
+    # rewrite meta.json to match. This one compares with a value from git instead.
+    if manifest_sha256(chunks) != expected_manifest:
+        raise StaleIndex("The chunks don't match the fingerprint recorded in git (data/R22.chunks.sha256). "
+                         "Rebuild the index; if the chunking code changed on purpose, re-record it.")
     return Index(chunks, vectors, meta["pdf_sha256"], meta["embedder"], frozenset(manifest))
 
 

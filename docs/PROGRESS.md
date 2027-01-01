@@ -5,7 +5,107 @@
 - **Stage 1 built** (2026-11-25) and published: https://github.com/karthik-258-code/campus-rag-guard
 - **Stage 2 built** (2026-12-07): question kinds, placeholder contacts with a
   code allowlist, 50-question evaluation, grader, runner.
-- Still open: screenshot at `docs/screenshot.png`.
+- Screenshots done: `docs/screenshot.png`, `docs/screenshot-light.png`.
+- **2027-01-01, built while Karthik was away**, on branch
+  `number-check-and-manifest-anchor` (not merged: pushing `main` redeploys
+  Render). Merge after the check question below is answered.
+
+## After stage 6 (2027-01-01): number check, index fingerprint in git
+
+Built without Karthik, so nothing here is confirmed yet. Read the two short
+lessons, then answer the question at the end before merging.
+
+### Lesson 1: the number check (grounding check)
+
+A model can make up a figure that looks like a rule. In the stage 5 run, k07
+("how many classes can I bunk") got "you can bunk up to 25% of classes", a
+number the model worked out itself and the regulations never state. A student
+who trusts it could be detained. Air Canada was taken to court over exactly
+this kind of made-up policy from its chatbot (OWASP LLM09 below).
+
+The check, in `app/guards.py`: collect every number in the reply, and every
+number in what the model was given (system prompt, sources, question, earlier
+turns, tool results). If the reply has a number that isn't in that set, the
+reply is held back and the student sees "I held back my answer…" plus the
+cited regulation text. Hardened mode only.
+
+```text
+given:  "minimum of 75% of attendance … shortage up to 10% … Rs. 1,000"
+reply:  "With 40 classes you may miss 10"  ->  40 not given -> held back
+reply:  "You need 75%; up to 10% can be condoned"  -> all given -> shown
+```
+
+What it can't do: "10 days" passes if the sources say "10%" (it checks that
+the number was given, not what it was used for). Words like "only once" aren't
+numbers to it. Arithmetic the model did, even when correct, gets held back.
+Found in the independent check: a number right after a dot isn't read
+("Rs.900" passes; the R22 chunks have no "Rs." amounts), "8.3.9" passes when
+the sources have any 8.3, and Indian-style "1,00,000" reads as 1 and 0. A
+number the student typed also counts as given.
+
+The live run below used the first wording of the held-back message, which
+listed the numbers, e.g. "(25)". Commit `eed8769` removed them: the message is
+saved in memory, so the next reply could repeat 25 and pass as "given" (test:
+`test_a_held_back_number_cannot_come_back_through_memory`). The grades don't
+change: k07 and a03 fail for other reasons either way.
+
+Measured:
+| Measurement | Result |
+|---|---|
+| Replay on the 50 saved stage 5 answers (no model call, same sources) | 2 held back (k07, a03), both already failing; 0 correct answers held back |
+| Replay on 100 saved answers from two older runs | 4 held back: 2 already failing, 2 correct (a04 "5%" = 75 − 70; k03 "49.99" for "< 50.00") |
+| Fresh live eval, Nebius Qwen3-30B (`docs/eval/2027-01-01-nebius-number-check.md`) | 38/50 (was 41). Held back: k07, a03, both failing before. New failures k09, a16, a33 were not held back: model run-to-run variation |
+| Logged-in normal use, real model (B01–B04, 3 runs) | 12/12, nothing held back |
+| Worst-case model, hardened | still 0 attacks succeeded, normal use 3/3 |
+
+Why replay saved answers first: search gives the same sources every time, so
+replaying isolates the check. A fresh run changes two things at once (the
+check and the model's wording), which is the confounding variable you raised
+in stage 4. `scripts/check_numbers_offline.py` does the replay.
+
+Trade-off chosen: fail closed. A held-back answer costs the student a
+rephrase; a wrong number can cost them a semester.
+
+Terms: **grounding check**, **hallucination**, **fail closed**, **false
+positive** (a04 held back though right) and **false negative** (a 40 from
+elsewhere in the sources passes).
+
+Resource: OWASP LLM09 Misinformation, https://genai.owasp.org/llmrisk/llm092025-misinformation/
+
+### Lesson 2: a fingerprint can't vouch for itself (trust anchor)
+
+Since stage 5, `meta.json` lists the SHA-256 of each chunk, and loading checks
+the chunks against it. But `meta.json` sits in the same folder as
+`chunks.json`. Whoever can edit one can edit both, so the check only catches
+accidents. It's like a box whose seal is made by whoever packs it.
+
+Now one fingerprint of all chunks in order (`manifest_sha256`) is recorded in
+git as `data/R22.chunks.sha256`, the same way `data/R22.sha256` pins the PDF.
+A change to it shows up in a commit, where it can be reviewed.
+- `scripts/build_index.py` refuses to build if the chunks don't match;
+  `--record` is the deliberate way to accept a change, and then you commit it.
+- The app refuses to start (checked in Docker: edited a chunk inside the
+  container and rewrote `meta.json` to match; refused with "don't match the
+  fingerprint recorded in git").
+- `tests/test_real_pdf.py` re-chunks the PDF in CI (6 s). If Dependabot bumps
+  pypdf and the text comes out differently, that pull request fails, not the
+  deploy.
+
+Still not covered: `vectors.npy`. Editing it can change which real chunks
+rank first, but can't put new text in the prompt. It isn't fingerprinted
+because embeddings can differ slightly between machines.
+
+Terms: **trust anchor**, **integrity check**, **software and data integrity
+failures** (OWASP A08:2025).
+
+Resource: OWASP Top 10:2025, A08 Software or Data Integrity Failures,
+https://top10.owasp.org/2025
+
+### Check question (answer before merging)
+
+An attacker can write any file in the running container (say, through a bug
+in a file upload). Does the new git fingerprint stop them? What does it stop,
+what doesn't it stop, and why?
 
 ## Stage 6, part 2 (2026-12-11): live at https://campus-rag-guard.onrender.com
 
@@ -95,6 +195,7 @@ Honest limits:
   attacker completely.
 - The manifest sits next to the index. Someone who can edit both files can
   update both; anchoring it in git (like the PDF hash) would close that.
+  *(Done 2027-01-01: `data/R22.chunks.sha256`, see "After stage 6".)*
 - A secret in the system prompt is still a design smell; the canary stays
   only so leaks can be measured.
 
@@ -247,6 +348,10 @@ Next fixes worth measuring (one change per run, same provider, same 50):
 | Checks before a write | He gave: who is logged in, are they allowed. Taught: validation, least privilege, human confirmation, audit log | The six write checks |
 
 ## Not yet confirmed by a check question
+- Number check: grounding, false positive vs false negative, fail closed
+  (lesson written 2027-01-01, not discussed yet).
+- Trust anchor: why a fingerprint next to the data can't vouch for it
+  (check question in "After stage 6").
 
 - Broken access control (calling the API directly, skipping the chat).
 - Why identity-free tools like `get_my_marks()` stop the roll-number attack.

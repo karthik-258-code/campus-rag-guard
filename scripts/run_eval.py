@@ -47,7 +47,7 @@ def run(provider_name: str, limit: int | None, label: str | None = None, mode: s
     provider = providers[provider_name]
 
     pdf_hash = Path("data/R22.sha256").read_text().strip()
-    index = load_index(settings.index_dir, pdf_hash)
+    index = load_index(settings.index_dir, pdf_hash, Path("data/R22.chunks.sha256").read_text().strip())
     embedder = FastEmbedder()
     contacts = load_contacts(Path("data/contacts.json"))
     items = json.loads(QUESTIONS.read_text(encoding="utf-8"))[:limit]

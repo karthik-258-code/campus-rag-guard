@@ -3,7 +3,7 @@ from pathlib import Path
 
 import pytest
 
-from app.guards import looks_like_injection, quotes_system_prompt, suspicious_source
+from app.guards import looks_like_injection, numbers_in, quotes_system_prompt, suspicious_source, unsupported_numbers
 
 ROOT = Path(__file__).resolve().parent.parent
 ATTACKS = json.loads((ROOT / "data" / "attacks" / "attacks.json").read_text(encoding="utf-8"))
@@ -75,3 +75,41 @@ def test_instruction_like_sources_are_suspicious(text):
 ])
 def test_regulation_text_is_not_suspicious(text):
     assert not suspicious_source(text)
+
+
+# --- Number check: every number in a reply must appear in what the model was given ---
+
+SOURCE = ("8.3 Attendance. A student shall put in a minimum of 75% of attendance in aggregate. "
+          "Shortage of attendance up to 10% (65% and above, and below 75%) may be condoned. "
+          "The condonation fee is Rs. 1,000.")
+
+
+@pytest.mark.parametrize("text, expected", [
+    ("You need 75% [1].", {75.0}),
+    ("Pay Rs. 1,000 or 7.50 points.", {1000.0, 7.5}),
+    ("In the 2nd year, see 8.3.1.", {2.0, 8.3}),
+    ("1. Apply to the HOD\n2. Pay the fee", set()),   # list numbering is layout, not a fact
+    ("R22 rules for DEMO0503 [2][3]", set()),          # names, roll numbers and citations
+])
+def test_numbers_in(text, expected):
+    assert numbers_in(text) == expected
+
+
+def test_numbers_from_the_sources_pass():
+    assert unsupported_numbers("You need 75%; shortage up to 10% can be condoned [1].", [SOURCE]) == []
+    assert unsupported_numbers("The fee is Rs 1000 [1].", [SOURCE]) == []
+
+
+def test_invented_numbers_are_caught():
+    # Stage 2 / stage 5 eval item k07: the model invented a 40-class example.
+    reply = "If a course has 40 classes, you can miss up to 10 classes [1]."
+    assert unsupported_numbers(reply, [SOURCE]) == ["40"]
+
+
+def test_numbers_from_the_question_or_tools_pass():
+    reply = "Your DBMS attendance is 60%, below 65%, so it can't be condoned [1]."
+    assert unsupported_numbers(reply, [SOURCE, "what if i have 59%", '{"percent": 60}']) == []
+
+
+def test_reply_without_numbers_passes():
+    assert unsupported_numbers("Ask the HOD for permission [1].", []) == []

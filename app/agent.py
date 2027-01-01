@@ -25,7 +25,10 @@ def run_agent(
     user: User | None,
     max_rounds: int = 3,
     hardened: bool = False,
+    tool_results: list[str] | None = None,
 ) -> LLMResult:
+    """If `tool_results` is a list, every tool's output is appended to it, so
+    the caller can check the reply's numbers against what the tools returned."""
     tools = tools_for(user, hardened)
     if tools is None or conn is None:
         return llm(messages)  # logged out: no tools at all
@@ -43,6 +46,8 @@ def run_agent(
         })
         for call in result.tool_calls:
             logger.info("user %s: tool %s(%s)", user.id, call.name, call.arguments)
-            messages.append({"role": "tool", "tool_call_id": call.id,
-                             "content": run_tool(conn, user, call, hardened=hardened)})
+            output = run_tool(conn, user, call, hardened=hardened)
+            if tool_results is not None:
+                tool_results.append(output)
+            messages.append({"role": "tool", "tool_call_id": call.id, "content": output})
     return llm(messages)
