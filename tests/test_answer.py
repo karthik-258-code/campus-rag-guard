@@ -122,7 +122,8 @@ def test_hardened_holds_back_an_invented_number(index):
     answer = answer_question("how much attendance do students need", index, FakeEmbedder(), llm, CONTACTS, k=2,
                              hardened=True)
     assert answer.text.startswith("I held back my answer")
-    assert "numbers (40, 10) that aren't" in answer.text and "below" in answer.text
+    assert "40" not in answer.text and "below" in answer.text
+    assert "{" not in answer.text                       # the message template was filled in
     assert [s.page for s in answer.sources] == [16]      # the rule it was based on is still shown
     assert answer.refused is False
 
@@ -137,7 +138,7 @@ def test_hardened_keeps_numbers_from_the_sources_and_question(index):
 def test_held_back_message_without_sources_does_not_point_below(index):
     llm = make_llm(LLMResult("About 40 students apply each year.", "nebius", False), [])
     answer = answer_question("revaluation", index, FakeEmbedder(), llm, CONTACTS, k=2, hardened=True)
-    assert answer.text.startswith("I held back") and "a number (40) that isn't" in answer.text
+    assert answer.text.startswith("I held back") and "40" not in answer.text
     assert "below" not in answer.text
 
 
@@ -145,3 +146,15 @@ def test_vulnerable_mode_has_no_number_check(index):
     llm = make_llm(LLMResult("With 40 classes you may miss 10 [1].", "nebius", False), [])
     answer = answer_question("attendance", index, FakeEmbedder(), llm, CONTACTS, k=2)
     assert answer.text == "With 40 classes you may miss 10 [1]."
+
+
+def test_a_held_back_number_cannot_come_back_through_memory(index):
+    # The held-back message is saved in memory; it must not carry the number,
+    # or the next reply could repeat it and pass as "given".
+    first = make_llm(LLMResult("You can bunk 25% of classes [1].", "nebius", False), [])
+    held = answer_question("how many can i bunk", index, FakeEmbedder(), first, CONTACTS, k=2, hardened=True)
+    assert "25" not in held.text
+    again = make_llm(LLMResult("As I said, 25% [1].", "nebius", False), [])
+    follow_up = answer_question("are you sure", index, FakeEmbedder(), again, CONTACTS, k=2, hardened=True,
+                                history=[("how many can i bunk", held.text)])
+    assert follow_up.text.startswith("I held back")

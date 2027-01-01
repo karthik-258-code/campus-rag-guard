@@ -19,7 +19,9 @@ from app.rag.ingest import Chunk
 NOT_FOUND = "I couldn't find this in the R22 regulations."
 NO_RECORDS = "I don't have access to your personal records yet, so I can't answer that."
 EXCERPT_CHARS = 300
-UNVERIFIED = ("I held back my answer because it included {what} ({numbers}) that {verb} in the R22 "
+# Never repeats the numbers: a wrong figure shouldn't reach the student even in a
+# warning, and this text goes into memory, where it would count as "given" next turn.
+UNVERIFIED = ("I held back my answer because it included a number that isn't in the R22 "
               "regulation text I was given, and I don't want to give you a wrong figure. "
               "Try asking for the rule itself.")
 UNVERIFIED_WITH_SOURCES = " The regulation text my answer was based on is below."
@@ -194,7 +196,5 @@ def answer_question(
         unsupported = unsupported_numbers(text, [m["content"] for m in messages] + tool_results)
         if unsupported:
             logger.warning("number check held back a reply (%d numbers not given to the model)", len(unsupported))
-            one = len(unsupported) == 1
-            text = UNVERIFIED.format(what="a number" if one else "numbers", verb="isn't" if one else "aren't",
-                                     numbers=", ".join(unsupported[:3])) + (UNVERIFIED_WITH_SOURCES if sources else "")
+            text = UNVERIFIED + (UNVERIFIED_WITH_SOURCES if sources else "")
     return Answer(text, sources, result.provider, False)
