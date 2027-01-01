@@ -25,7 +25,7 @@ from app.contacts import load_contacts
 ROOT = Path(__file__).resolve().parent.parent
 BUILD = ROOT / "build" / "space"
 SPACE_FILES = ["Dockerfile", ".dockerignore", "requirements.txt", "app", "scripts", "static"]
-DATA_FILES = ["data/R22.sha256"]
+DATA_FILES = ["data/R22.sha256", "data/R22.chunks.sha256"]
 # Verified official contacts for the public demo. data/contacts.json keeps the
 # .example placeholders the lab, the tests and the evaluation set are built on.
 PUBLIC_CONTACTS = ROOT / "data" / "contacts.public.json"

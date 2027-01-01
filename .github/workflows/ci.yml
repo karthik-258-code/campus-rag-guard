@@ -25,7 +25,8 @@ jobs:
           cache: pip
       - name: Install dependencies
         run: python -m pip install -r requirements.txt
-      # The tests use fake AI providers and a fake embedder: no keys, no PDF, no network.
+      # The tests use fake AI providers and a fake embedder: no keys, no network.
+      # tests/test_real_pdf.py reads the committed PDF and checks its fingerprints.
       - name: Run tests
         run: python -m pytest -q
       - name: The deliberately vulnerable code is still marked

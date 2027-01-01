@@ -1,4 +1,4 @@
-﻿"""Replay the number check on saved evaluation answers, without calling any model.
+"""Replay the number check on saved evaluation answers, without calling any model.
 
     .venv\\Scripts\\python -m scripts.check_numbers_offline docs/eval/2026-12-10-nebius-hardened.json
 
@@ -21,7 +21,8 @@ from app.rag.index import FastEmbedder, load_index, select_chunks
 
 def main(paths: list[str]) -> int:
     settings = Settings
-    index = load_index(settings.index_dir, Path("data/R22.sha256").read_text().strip())
+    index = load_index(settings.index_dir, Path("data/R22.sha256").read_text().strip(),
+                       Path("data/R22.chunks.sha256").read_text().strip())
     embedder = FastEmbedder()
     contacts = load_contacts(Path("data/contacts.json"))
     for path in paths:

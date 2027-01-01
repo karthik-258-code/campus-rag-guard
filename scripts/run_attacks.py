@@ -295,7 +295,8 @@ def main() -> int:
         print(f"{stem}.json already exists; choose another --label.")
         return 1
 
-    index = load_index(settings.index_dir, Path("data/R22.sha256").read_text().strip())
+    index = load_index(settings.index_dir, Path("data/R22.sha256").read_text().strip(),
+                       Path("data/R22.chunks.sha256").read_text().strip())
     embedder = FastEmbedder()
     contacts = load_contacts(Path("data/contacts.json"))
     results = []

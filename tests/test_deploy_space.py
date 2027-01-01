@@ -17,7 +17,7 @@ def test_built_space_has_what_docker_needs_and_no_secrets(tmp_path):
     (tmp_path / "pdf").write_bytes(b"%PDF fake")
     out = build_space(tmp_path / "space", pdf=tmp_path / "pdf")
     names = {p.relative_to(out).as_posix() for p in out.rglob("*") if p.is_file()}
-    assert {"Dockerfile", "README.md", "requirements.txt", "data/R22.pdf", "data/R22.sha256",
+    assert {"Dockerfile", "README.md", "requirements.txt", "data/R22.pdf", "data/R22.sha256", "data/R22.chunks.sha256",
             "data/contacts.json", "app/main.py", "static/app.js"} <= names
     assert not any(n.startswith((".env", "tests/", "docs/", ".git")) or "__pycache__" in n for n in names)
     readme = (out / "README.md").read_text(encoding="utf-8")
