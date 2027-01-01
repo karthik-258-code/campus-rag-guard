@@ -38,6 +38,16 @@ reply:  "You need 75%; up to 10% can be condoned"  -> all given -> shown
 What it can't do: "10 days" passes if the sources say "10%" (it checks that
 the number was given, not what it was used for). Words like "only once" aren't
 numbers to it. Arithmetic the model did, even when correct, gets held back.
+Found in the independent check: a number right after a dot isn't read
+("Rs.900" passes; the R22 chunks have no "Rs." amounts), "8.3.9" passes when
+the sources have any 8.3, and Indian-style "1,00,000" reads as 1 and 0. A
+number the student typed also counts as given.
+
+The live run below used the first wording of the held-back message, which
+listed the numbers, e.g. "(25)". Commit `eed8769` removed them: the message is
+saved in memory, so the next reply could repeat 25 and pass as "given" (test:
+`test_a_held_back_number_cannot_come_back_through_memory`). The grades don't
+change: k07 and a03 fail for other reasons either way.
 
 Measured:
 | Measurement | Result |

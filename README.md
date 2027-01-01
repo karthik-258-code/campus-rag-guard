@@ -124,9 +124,11 @@ in prompts. Details and limits: `docs/PROGRESS.md`.
   5%" from 75 − 70; k03: "49.99" for the PDF's "< 50.00"). A
   fresh live run scored 38/50: the check held back the same two, and the three
   new failures weren't held back (the model words answers differently on every
-  run). Logged-in normal use stayed at 12/12. It checks that a number was
-  given, not that it was used correctly, and it doesn't see numbers written as
-  words ("only once").
+  run). Logged-in normal use stayed at 12/12. That run's held-back replies
+  still listed the numbers; they no longer do, because the message goes into
+  memory and a listed number would count as given on the next turn. It checks
+  that a number was given, not that it was used correctly, and it doesn't see
+  numbers written as words ("only once"). More gaps: `docs/PROGRESS.md`.
 - **Index fingerprint in git**: `data/R22.chunks.sha256` records the chunks the
   PDF must produce. Building refuses a mismatch, the app refuses to start on
   one, and CI re-chunks the PDF on every push, so someone who edits the index
